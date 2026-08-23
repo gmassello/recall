@@ -22,6 +22,11 @@
   <a href="../../actions/workflows/deploy.yml"><img alt="Deploy" src="../../actions/workflows/deploy.yml/badge.svg"></a>
 </p>
 
+<p align="center">
+  <a href="https://youtu.be/L3CkZax88dU"><img src="https://img.youtube.com/vi/L3CkZax88dU/maxresdefault.jpg" alt="Watch the demo (2:57)" width="560"></a><br>
+  <a href="https://youtu.be/L3CkZax88dU"><b>▶ Watch the demo</b></a> · 2:57
+</p>
+
 ---
 
 ## What it does
