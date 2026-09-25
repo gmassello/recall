@@ -6,7 +6,45 @@ items from the original plan is still in §12 of
 [`recall-DOCUMENTATION.md`](recall-DOCUMENTATION.md#12-roadmap--prioritized-tasks);
 this file does not repeat it.
 
-## 1. Transactional resolve
+## 1. Retroactive repair of diagnoses
+
+**Today.** Memory only flows forward. When `supersede(old, new)` replaces an
+incident, every diagnosis that already relied on `old` stays as it was: the
+`diagnoses` row is opaque JSONB, and there is no queryable link from a diagnosis to
+the incidents it leaned on. An open ticket diagnosed from a root cause that later
+turned out wrong is never revisited.
+
+**Build.**
+- `submit_diagnosis` gains a `cited_incident_ids` field: the incidents the model
+  says the diagnosis rests on. Ids the agent never recalled are dropped, so an
+  invented citation cannot become provenance.
+- A `diagnosis_citation (ticket_id, incident_id, load_bearing)` table, written in
+  the same transaction as `diagnoses.save()`. Incidents recalled but not cited are
+  stored with `load_bearing = false`, so a change to background context does not
+  invalidate a diagnosis that never depended on it. Superseding creates a new row,
+  so an incident id already identifies one version of the knowledge.
+- Inside the `supersede()` transaction, find the unresolved tickets whose diagnosis
+  cited `old` as load-bearing:
+
+  ```sql
+  SELECT c.ticket_id
+    FROM diagnosis_citation c
+    JOIN tickets t ON t.id = c.ticket_id
+   WHERE c.incident_id = %s AND c.load_bearing AND t.status <> 'resolved'
+  ```
+
+  and mark them `stale` in the same transaction.
+- The queue and the incident view show a "the memory this diagnosis relied on was
+  superseded" badge with a one-click re-diagnosis. Re-running the agent automatically
+  is an option, but it spends model calls on every supersede.
+
+**Proof.** A unit test where superseding an incident marks exactly the tickets that
+cited it as load-bearing, and leaves alone the ones that only recalled it.
+
+This closes the loop in the direction that is missing today: resolved tickets
+already feed memory, and with this, memory corrects diagnoses already given.
+
+## 2. Transactional resolve
 
 **Today.** `postmortem.write_postmortem()` runs three independent writes, each on its
 own pooled connection: `memory.store_incident()`, `memory.supersede()` and
@@ -28,7 +66,7 @@ calls both pass it and write two incidents.
 **Proof.** A unit test asserting the three writes share one connection and that a
 failure in the last one leaves nothing committed.
 
-## 2. Vector index scoped by service
+## 3. Vector index scoped by service
 
 **Today.** `incidents_embedding_idx` indexes `embedding` alone. With a `service`
 filter the planner picks `incidents_service_idx` and the recall stops being a
@@ -40,9 +78,9 @@ Only prefix columns may appear in the `WHERE` of the recall query; any other
 predicate (validity, quality) keeps being applied as today or moves to Python,
 otherwise the index is silently skipped.
 
-**Proof.** See §3.
+**Proof.** See §4.
 
-## 3. Integration tests against a real CockroachDB
+## 4. Integration tests against a real CockroachDB
 
 **Today.** The suite is pure unit tests with `db` mocked. `test_recall_sql.py`
 checks the SQL string, but the claim that the recall uses the vector index is only
@@ -56,21 +94,38 @@ backed by a manual `EXPLAIN`.
 
 **Proof.** The tests themselves; CI can run them against a throwaway cluster.
 
-## 4. Memory as of a point in time
+## 5. Bitemporal memory
 
-**Today.** There is no way to ask what the agent knew when it diagnosed a ticket.
-A later supersede or feedback changes the ranking, and the past recall cannot be
-reproduced.
+**Today.** `valid_until` and `superseded_by` only say whether an incident is current.
+`supersede()` sets `valid_until = now()`, which conflates two different facts: when
+the knowledge stopped being true in the world, and when this system stopped
+believing it. There is no way to ask what the system believed about a service on a
+given date, or what the agent could have recalled when it diagnosed a ticket.
 
-**Build.** An optional `as_of` timestamp on recall and on `GET /memory`, implemented
-with CockroachDB `AS OF SYSTEM TIME` over MVCC. The incident view can offer
-"replay recall as of diagnosis time" using the timestamp already stored with the
-diagnosis. Bounded by the cluster's GC TTL.
+**Why not just `AS OF SYSTEM TIME`.** It needs no schema change, but it only reaches
+back as far as the garbage-collection window (`gc.ttlseconds`, 4 hours by default).
+CockroachDB's own docs say it is not meant for long-term history and that
+versioning belongs in the schema.
 
-**Proof.** Unit test on the rendered SQL; integration test that a row superseded
-after `T` still comes back when querying `as_of = T`.
+**Build.**
+- Two independent time axes on `incidents`:
+  - `valid_from` / `valid_until`: when the knowledge is true in the world;
+  - `asserted_at` / `retracted_at`: when this system believed it.
+- `supersede()` sets `retracted_at` on the old row and leaves its `valid_until`
+  alone unless the human says the old root cause was wrong from a given date.
+- A computed `believed BOOL AS (retracted_at IS NULL) STORED` column, used as a
+  prefix column of the vector index, so the top-K neighbours only come from
+  knowledge currently believed (see §3).
+- An optional `as_of` on recall and on `GET /memory` that reconstructs belief from
+  those columns. `AS OF SYSTEM TIME` stays as a fast path inside the GC window.
+- The incident view offers "replay the recall as of diagnosis time", using the
+  timestamp already stored with the diagnosis.
 
-## 5. Row-level TTL for expired knowledge
+**Proof.** An integration test asking the same question both ways: inside the GC
+window, the bitemporal reconstruction and `AS OF SYSTEM TIME` return the same rows;
+past it, `AS OF SYSTEM TIME` fails and the bitemporal query still answers.
+
+## 6. Row-level TTL for expired knowledge
 
 **Today.** `valid_until` hides expired or superseded incidents from recall, but
 they stay in the table forever.
@@ -80,7 +135,7 @@ they stay in the table forever.
 from `valid_until` so an incident stops being recalled long before it is deleted,
 and never set it on an incident another row still points to via `superseded_by`.
 
-## 6. Playbook consolidation
+## 7. Playbook consolidation
 
 **Today.** Supersede is manual and one-to-one. Three incidents with the same root
 cause stay three separate memories.
@@ -94,7 +149,7 @@ agent can then cite the playbook instead of a single past incident.
 **Proof.** Unit test for the grouping; the agent test that a playbook is preferred
 over its sources.
 
-## 7. Memory evaluation against a baseline
+## 8. Memory evaluation against a baseline
 
 **Today.** Nothing measures whether memory makes the diagnosis better.
 
@@ -107,13 +162,13 @@ with and without `search_memory`, and reports:
 Output goes to a generated markdown file, so the numbers in the README are
 measured, not written by hand.
 
-## 8. Latency benchmark
+## 9. Latency benchmark
 
 **Build.** A script measuring p50 / p95 / p99 of the recall query and of a full
 `handle`, locally and against CockroachDB Cloud, written to the same generated file
-as §7.
+as §8.
 
-## 9. Database credential in Secrets Manager
+## 10. Database credential in Secrets Manager
 
 **Today.** `DATABASE_URL` is a `NoEcho` stack parameter that ends up as a plain
 Lambda environment variable, readable through `get-function-configuration`.
@@ -122,7 +177,7 @@ Lambda environment variable, readable through `get-function-configuration`.
 `secretsmanager:GetSecretValue` on that one ARN, and read it at startup in
 `config.py`.
 
-## 10. Structured logs
+## 11. Structured logs
 
 **Build.** JSON logs with request id, route, status, latency, agent turns and the
 `via` of each read (`mcp` / `fallback`), never incident content. Makes the MCP

@@ -603,8 +603,8 @@ Fix `MOCK_SEED` so steps 2 and 6 are reproducible while recording.
 6. **Parallelize the embeddings** of `import_history` for large histories.
 7. **Evaluation**: there is no `evaluate` script yet, so neither `recall@k` nor the
    quality of the written `root_cause` is measured. The plan (a baseline run without
-   memory, `recall@k`, citation accuracy, then an LLM judge over `root_cause`) is §7 of
-   [`next-features.md`](next-features.md#7-memory-evaluation-against-a-baseline).
+   memory, `recall@k`, citation accuracy, then an LLM judge over `root_cause`) is §8 of
+   [`next-features.md`](next-features.md#8-memory-evaluation-against-a-baseline).
 
 ---
 

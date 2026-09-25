@@ -370,9 +370,9 @@ npm run build                          # tsc --noEmit + build — this is the ty
 ## Roadmap
 
 [`docs/next-features.md`](docs/next-features.md) lists the features that could be
-added next — transactional resolve, a service-scoped vector index, integration
-tests against a real CockroachDB, point-in-time memory, playbook consolidation and
-a measured evaluation, among others.
+added next — retroactive repair of diagnoses, transactional resolve, a
+service-scoped vector index, integration tests against a real CockroachDB,
+bitemporal memory, playbook consolidation and a measured evaluation, among others.
 
 ## License
 
