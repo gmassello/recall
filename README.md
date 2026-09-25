@@ -372,7 +372,9 @@ npm run build                          # tsc --noEmit + build — this is the ty
 [`docs/next-features.md`](docs/next-features.md) lists the features that could be
 added next — retroactive repair of diagnoses, transactional resolve, a
 service-scoped vector index, integration tests against a real CockroachDB,
-bitemporal memory, playbook consolidation and a measured evaluation, among others.
+bitemporal memory, playbook consolidation, a memory-first shortcut that skips the
+model on near-identical incidents, asynchronous diagnosis driven by a changefeed and
+a measured evaluation, among others.
 
 ## License
 

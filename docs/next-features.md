@@ -1,6 +1,7 @@
 # Next features
 
-Features that could be added to Recall, ordered by impact. Each entry says what is
+Features that could be added to Recall. Sections 1–11 are ordered by impact; later
+additions are appended rather than renumbering the rest. Each entry says what is
 missing today, what to build, and how to prove it works. The short list of open
 items from the original plan is still in §12 of
 [`recall-DOCUMENTATION.md`](recall-DOCUMENTATION.md#12-roadmap--prioritized-tasks);
@@ -157,7 +158,11 @@ over its sources.
 with and without `search_memory`, and reports:
 - `recall@k`: whether the expected past incident is among the top `k` recalled;
 - citation accuracy: whether the diagnosis cites it;
-- turns and latency per ticket.
+- turns, latency, tokens and cost per ticket (see §12).
+
+Report where memory does not help as plainly as where it does: tickets with no
+precedent, new services, and the cost of recall on tickets the model would have
+diagnosed just as well without it.
 
 Output goes to a generated markdown file, so the numbers in the README are
 measured, not written by hand.
@@ -182,3 +187,56 @@ Lambda environment variable, readable through `get-function-configuration`.
 **Build.** JSON logs with request id, route, status, latency, agent turns and the
 `via` of each read (`mcp` / `fallback`), never incident content. Makes the MCP
 fallback rate visible in CloudWatch without reading responses.
+
+## 12. Memory-first shortcut and cost per diagnosis
+
+**Today.** Every `handle` runs the full agent loop, even when memory already holds
+a current incident that is almost identical to the ticket. Nothing records how many
+tokens or how much money a diagnosis cost.
+
+**Build.**
+- Before the loop, run the same recall `search_memory` would. If the best hit is
+  current and its `distance` is below a calibrated threshold, answer from it: its
+  `root_cause` and `resolution` become the `Diagnosis`, with one `EvidenceStep`
+  whose `via` is the read path it came from and a `source: "memory-match"` marker
+  on the response. No model call.
+- Optionally, a middle band above the threshold where a single cheap call confirms
+  or rejects the match instead of the full loop.
+- The threshold lives in `config.py` next to the ranking weights, and is calibrated
+  with a script over the seed tickets (distance of the right incident vs the best
+  wrong one), not guessed.
+- `Turn` in `providers/base.py` gains `tokens_in` / `tokens_out`, filled by each
+  provider from what its SDK already returns (`usage` on Anthropic and Bedrock,
+  `usage_metadata` on Gemini). `handle_events()` sums them and the response carries `tokens_in`, `tokens_out` and an estimated cost. It is stored
+  with the diagnosis and shown in the incident view.
+
+**Proof.** Unit tests for both branches: below the threshold no provider is called;
+above it the loop runs as today. The evaluation in §8 reports how many seed tickets
+take the shortcut and whether they were right.
+
+**Risk.** A near-identical symptom with a different root cause gets a confident
+wrong answer. The shortcut must only apply to current incidents, and the incident
+view has to say plainly that the answer came from memory, not from the agent.
+
+## 13. Asynchronous diagnosis driven by a changefeed
+
+**Today.** The diagnosis runs inside the request of whoever opens the ticket. A new
+ticket has no diagnosis until someone looks at it, and that person waits for the
+whole loop.
+
+**Build.**
+- A CockroachDB changefeed on `tickets`, filtered to inserts, delivered to a queue
+  (a webhook sink into EventBridge, or directly into SQS).
+- A worker Lambda with capped reserved concurrency, so diagnoses cannot starve the
+  API, and a dead-letter queue for tickets whose diagnosis keeps failing.
+- The worker runs `handle_events()`, moves the ticket through `handling` and back
+  to `open` on failure exactly as the routers do today, and saves the result with
+  `diagnoses.save()`. The status transition is a conditional
+  `UPDATE ... WHERE status = 'open'`, so a redelivered message or a human opening
+  the ticket at the same time cannot run the agent twice.
+- The frontend already shows a stored diagnosis without rerunning the agent; the
+  queue can mark tickets that arrive already diagnosed.
+
+**Proof.** A unit test that the worker skips a ticket whose status is no longer
+`open`, and one that a failure rolls the status back. Measured end to end: time
+from ticket insert to stored diagnosis.
