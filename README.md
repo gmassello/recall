@@ -53,7 +53,7 @@ inventing a root cause. That rule is the point of the product.
 
 [Screens](#screens) · [How it works](#how-it-works) · [Quickstart](#quickstart) ·
 [Providers](#providers) · [Demo flow](#demo-flow) · [API](#api) ·
-[Deploy on AWS](#deploy-on-aws) · [Tests](#tests)
+[Deploy on AWS](#deploy-on-aws) · [Tests](#tests) · [Roadmap](#roadmap)
 
 ## Screens
 
@@ -366,6 +366,13 @@ cd backend
 cd ../frontend
 npm run build                          # tsc --noEmit + build — this is the type-check gate
 ```
+
+## Roadmap
+
+[`docs/next-features.md`](docs/next-features.md) lists the features that could be
+added next — transactional resolve, a service-scoped vector index, integration
+tests against a real CockroachDB, point-in-time memory, playbook consolidation and
+a measured evaluation, among others.
 
 ## License
 

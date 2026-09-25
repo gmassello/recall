@@ -598,11 +598,13 @@ Fix `MOCK_SEED` so steps 2 and 6 are reproducible while recording.
 1. ~~**SSE** on `/tickets/{id}/handle/stream` + consumption in the frontend to watch the agent reason live.~~ **Done**: the frontend consumes the stream with `EventSource` and paints the evidence timeline live.
 2. **Contradiction detection** that triggers `supersede()` automatically.
 3. ~~**Deploy** on AWS (Lambda/ECS + S3) — adds "production readiness".~~ **Done**: SAM stack (Lambda + Function URL + S3 + CloudFront) shipped by a GitHub Actions workflow over OIDC.
-4. **Auth on the Function URL** — it is `AuthType: NONE` today, which leaves the destructive endpoints open to anyone with the link.
+4. ~~**Auth on the Function URL** — it is `AuthType: NONE` today, which leaves the destructive endpoints open to anyone with the link.~~ **Done** at the app level: the Function URL is still `AuthType: NONE`, but every mutating or costly route requires `X-API-Key` (or `?key=`) matching `DEMO_API_KEY` (`api/deps.require_api_key`). With `DEMO_API_KEY` empty the check is off. `tests/test_api_auth.py` is the gate.
 5. **OpenAIProvider** following `providers/base.py` (demonstrates the agnosticism).
 6. **Parallelize the embeddings** of `import_history` for large histories.
-7. **LLM judge** in `evaluate` over the quality of the written `root_cause`, on top
-   of the `recall@k` that already measures retrieval.
+7. **Evaluation**: there is no `evaluate` script yet, so neither `recall@k` nor the
+   quality of the written `root_cause` is measured. The plan (a baseline run without
+   memory, `recall@k`, citation accuracy, then an LLM judge over `root_cause`) is §7 of
+   [`next-features.md`](next-features.md#7-memory-evaluation-against-a-baseline).
 
 ---
 
