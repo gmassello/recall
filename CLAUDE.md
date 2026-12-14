@@ -11,6 +11,7 @@ Everything runs from `backend/` with the local venv (`.venv/bin/...`):
 .venv/bin/python -m app.db              # creates/updates the schema in Cockroach
 .venv/bin/python -m seed.seed_memory    # loads example incidents + tickets (idempotent by external_id)
 .venv/bin/python -m scripts.run_ticket TKT-003 [--sentry]  # one ticket through the agent, nothing saved: timeline + tokens
+.venv/bin/python -m scripts.eval_tickets --version after --out eval.csv  # every seeded ticket x3, nothing saved; needs SENTRY_DSN (docs/sentry-eval.md)
 .venv/bin/uvicorn app.main:app --reload # http://localhost:8000/docs
 
 .venv/bin/pytest                        # full suite (needs neither DB nor AWS)

@@ -1,0 +1,55 @@
+# Agent eval: before and after the Sentry-driven fixes
+
+Every seeded ticket (12) run 3 times through the agent on each version, with
+nothing saved, Gemini (`gemini-flash-latest`, served as `gemini-3.8-flash`) and
+Sentry Agent Tracing on (`SENTRY_ENVIRONMENT=eval`, `SENTRY_RELEASE=recall@<sha>`).
+Raw rows: [`sentry-eval.csv`](sentry-eval.csv). Script: `backend/scripts/eval_tickets.py`.
+
+- **before** = `e0b48b6`: tracing only.
+- **after** = `190bbd7`: last turn forced to `submit_diagnosis`, tools not offered
+  on that turn are not run, `query_incidents` capped at 10 rows, and the turn after
+  two empty lookups becomes the final one.
+
+"ok" means: TKT-001 surfaces `INC-007`, TKT-006 surfaces `INC-015`, the
+no-precedent tickets (TKT-003, TKT-004, TKT-007, TKT-009) close with confidence
+≤ 0.3, and every other ticket gets a diagnosis.
+
+## Totals (36 runs per version)
+
+| | before | after | change |
+|---|---|---|---|
+| ok | 31/36 | 36/36 | |
+| runs with no diagnosis | 5 | 0 | |
+| model turns (mean) | 4.0 | 3.4 | −15% |
+| tool calls (total) | 112 | 87 | −22% |
+| input tokens (total) | 271K | 203K | −25% |
+| output tokens (total) | 35.6K | 28.6K | −20% |
+| seconds (mean) | 20.4 | 17.0 | −17% |
+
+Sentry estimated $0.60 for the 72 runs together.
+
+## Per ticket (mean of 3 runs)
+
+| ticket | case | before ok · turns · input · s | after ok · turns · input · s |
+|---|---|---|---|
+| TKT-001 | quality beats distance | 1/3 · 6.0 · 18.0K · 43 | 3/3 · 5.7 · 14.5K · 33 |
+| TKT-002 | | 3/3 · 3.0 · 3.9K · 13 | 3/3 · 2.3 · 2.6K · 13 |
+| TKT-003 | no precedent | 3/3 · 5.3 · 9.2K · 23 | 3/3 · 3.0 · 1.7K · 11 |
+| TKT-004 | no precedent | 0/3 · 6.0 · 6.7K · 25 | 3/3 · 3.3 · 2.4K · 14 |
+| TKT-005 | | 3/3 · 3.0 · 3.7K · 16 | 3/3 · 3.0 · 3.8K · 15 |
+| TKT-006 | superseded chain | 3/3 · 2.7 · 3.1K · 12 | 3/3 · 2.3 · 2.6K · 12 |
+| TKT-007 | expired knowledge | 3/3 · 5.0 · 12.3K · 24 | 3/3 · 5.3 · 12.3K · 28 |
+| TKT-008 | no service | 3/3 · 5.3 · 17.4K · 34 | 3/3 · 4.3 · 10.6K · 26 |
+| TKT-009 | no precedent in family | 3/3 · 4.3 · 8.0K · 20 | 3/3 · 5.0 · 10.4K · 23 |
+| TKT-010 | | 3/3 · 2.7 · 3.0K · 12 | 3/3 · 2.3 · 2.4K · 11 |
+| TKT-011 | | 3/3 · 2.3 · 2.6K · 11 | 3/3 · 2.0 · 1.9K · 8 |
+| TKT-012 | | 3/3 · 2.3 · 2.4K · 12 | 3/3 · 2.3 · 2.5K · 12 |
+
+## What it says
+
+- The five failures before were all **turn-limit endings**: TKT-001 twice (it had
+  already found `INC-007`) and TKT-004 three times. None remain.
+- The early close pays off where memory is truly empty (TKT-003, TKT-004).
+- It does not fire on TKT-007 and TKT-009: their searches come back with
+  neighbouring incidents, not `[]`, so the agent still reads and discards them.
+  Those two, TKT-001 and TKT-008 are now the expensive tickets.
