@@ -54,6 +54,11 @@ def fake_llm(monkeypatch):
     return _install
 
 
+@pytest.fixture
+def no_early_close(monkeypatch):
+    monkeypatch.setattr(settings, "agent_close_after_empty", 99)
+
+
 def test_valid_diagnosis_on_first_attempt(fake_llm):
     fake_llm([submit(VALID)])
 
@@ -269,7 +274,7 @@ def test_the_suite_never_reaches_the_real_sentry_project():
     assert Settings().sentry_dsn == ""
 
 
-def test_the_final_turn_only_offers_submit_diagnosis(fake_llm, monkeypatch, citations):
+def test_the_final_turn_only_offers_submit_diagnosis(fake_llm, monkeypatch, citations, no_early_close):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
     llm = fake_llm([search])
     monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
@@ -283,7 +288,7 @@ def test_the_final_turn_only_offers_submit_diagnosis(fake_llm, monkeypatch, cita
     assert all(loop.FINAL_TURN not in system for system, _ in earlier)
 
 
-def test_a_diagnosis_on_the_final_turn_is_kept(fake_llm, monkeypatch, citations):
+def test_a_diagnosis_on_the_final_turn_is_kept(fake_llm, monkeypatch, citations, no_early_close):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
     fake_llm([search] * (settings.agent_max_turns - 1) + [submit(VALID)])
     monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
@@ -309,7 +314,7 @@ def test_query_incidents_caps_the_limit_the_model_asks_for(monkeypatch):
     assert tools.QUERY_INCIDENTS.input_schema["properties"]["limit"]["maximum"] == tools.QUERY_LIMIT_MAX
 
 
-def test_the_final_turn_forces_submit_diagnosis(fake_llm, monkeypatch, citations):
+def test_the_final_turn_forces_submit_diagnosis(fake_llm, monkeypatch, citations, no_early_close):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
     llm = fake_llm([search])
     monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
@@ -320,8 +325,7 @@ def test_the_final_turn_forces_submit_diagnosis(fake_llm, monkeypatch, citations
 
 
 def test_the_final_turn_keeps_the_diagnosis_and_skips_other_tools(
-    fake_llm, monkeypatch, citations
-):
+    fake_llm, monkeypatch, citations, no_early_close):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
     final = Turn(
         tool_uses=[
@@ -341,8 +345,7 @@ def test_the_final_turn_keeps_the_diagnosis_and_skips_other_tools(
 
 
 def test_a_tool_on_the_final_turn_is_not_run_and_is_traced(
-    fake_llm, monkeypatch, citations, traced_spans
-):
+    fake_llm, monkeypatch, citations, traced_spans, no_early_close):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
     fake_llm([search])
     ran: list[str] = []
@@ -354,3 +357,41 @@ def test_a_tool_on_the_final_turn_is_not_run_and_is_traced(
     assert len(ran) == settings.agent_max_turns - 1
     skipped = [s for s in traced_spans if s["attributes"].get("error.type") == "tool_not_offered"]
     assert len(skipped) == 1
+
+
+def test_two_empty_lookups_make_the_next_turn_final(fake_llm, monkeypatch, citations, traced_spans):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    llm = fake_llm([search, search, submit(VALID)])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
+
+    response = loop.handle(TICKET)
+
+    assert llm.forced == [None, None, "submit_diagnosis"]
+    assert response.diagnosis.root_cause == "Corrupted update database"
+    root = next(s for s in traced_spans if s["attributes"].get("sentry.op") == "gen_ai.invoke_agent")
+    assert root["attributes"]["recall.close_reason"] == "empty_memory"
+    assert root["attributes"]["recall.empty_results"] == 2
+
+
+def test_lookups_with_rows_do_not_close_early(fake_llm, monkeypatch, citations):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    llm = fake_llm([search])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([{"id": "inc-1", "score": 0.3}], "mcp"))
+
+    loop.handle(TICKET)
+
+    assert llm.forced == [None] * (settings.agent_max_turns - 1) + ["submit_diagnosis"]
+
+
+def test_a_failing_lookup_does_not_count_as_empty(fake_llm, monkeypatch, citations):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    llm = fake_llm([search])
+
+    def boom(name, args):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(loop, "run_tool", boom)
+
+    loop.handle(TICKET)
+
+    assert llm.forced.count("submit_diagnosis") == 1

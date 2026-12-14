@@ -221,9 +221,13 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
         )
         return step
 
+    empty = 0
+    last = early = False
     for turn_index in range(settings.agent_max_turns):
         totals["recall.turns"] += 1
-        final = turn_index == settings.agent_max_turns - 1
+        last = turn_index == settings.agent_max_turns - 1
+        early = not last and empty >= settings.agent_close_after_empty
+        final = last or early
         system = SYSTEM + FINAL_TURN if final else SYSTEM
         offered = [SUBMIT_DIAGNOSIS] if final else TOOLS
         with sentry_sdk.start_span(
@@ -306,6 +310,8 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
                 else:
                     span.set_attribute("gen_ai.tool.call.result", _dumps(returned))
                 span.set_attribute("recall.read_path", via)
+                if returned == [] and via != "error":
+                    empty += 1
                 step = emit(use, returned, via, results)
             yield ("evidence", step)
 
@@ -314,6 +320,15 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
         messages.append(Message(role="user", tool_results=results))
 
     root.set_attribute("recall.diagnosed", diagnosis is not None)
+    root.set_attribute("recall.empty_results", empty)
+    root.set_attribute(
+        "recall.close_reason",
+        "turn_limit"
+        if diagnosis is None or last
+        else "empty_memory"
+        if early
+        else "diagnosis",
+    )
     cite_recalled(evidence)
     yield (
         "result",

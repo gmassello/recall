@@ -142,7 +142,10 @@ the results yet). The last of `agent_max_turns` offers only `submit_diagnosis`, 
 `FINAL_TURN` appended to the system prompt, and forces it in the provider
 (`converse(..., force=...)`: Gemini `mode=ANY`, Anthropic and Bedrock `tool_choice`),
 because offering one tool alone did not stop Gemini from calling another. Any other
-tool requested on that turn is not run (span `tool_not_offered`). If no diagnosis
+tool requested on that turn is not run (span `tool_not_offered`). Once
+`agent_close_after_empty` lookups (default 2) have come back `[]`, the next turn
+is made final early: with no precedent the answer is already known, and the model
+otherwise kept rephrasing the search until the turn limit. If no diagnosis
 arrives anyway, `NO_DIAGNOSIS` is returned with `confidence=0.0`. The product rule: with no precedent in memory, the agent
 has to say so, not invent a root cause.
 
