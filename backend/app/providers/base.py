@@ -52,7 +52,11 @@ class Turn:
 
 class LLMProvider(Protocol):
     def converse(
-        self, system: str, messages: list[Message], tools: list[ToolSpec]
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        force: str | None = None,
     ) -> Turn: ...
 
 

@@ -27,9 +27,13 @@ class FakeLLM:
     def __init__(self, turns: list[Turn]) -> None:
         self.turns = turns
         self.calls: list[list] = []
+        self.offered: list[tuple[str, list[str]]] = []
+        self.forced: list[str | None] = []
 
-    def converse(self, system, messages, tools) -> Turn:
+    def converse(self, system, messages, tools, force=None) -> Turn:
         self.calls.append(list(messages))
+        self.offered.append((system, [tool.name for tool in tools]))
+        self.forced.append(force)
         return self.turns[min(len(self.calls) - 1, len(self.turns) - 1)]
 
 
@@ -263,3 +267,90 @@ def test_the_suite_never_reaches_the_real_sentry_project():
     from app.config import Settings
 
     assert Settings().sentry_dsn == ""
+
+
+def test_the_final_turn_only_offers_submit_diagnosis(fake_llm, monkeypatch, citations):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    llm = fake_llm([search])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
+
+    loop.handle(TICKET)
+
+    *earlier, (final_system, final_tools) = llm.offered
+    assert final_tools == ["submit_diagnosis"]
+    assert loop.FINAL_TURN in final_system
+    assert all(len(tools) == len(loop.TOOLS) for _, tools in earlier)
+    assert all(loop.FINAL_TURN not in system for system, _ in earlier)
+
+
+def test_a_diagnosis_on_the_final_turn_is_kept(fake_llm, monkeypatch, citations):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    fake_llm([search] * (settings.agent_max_turns - 1) + [submit(VALID)])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
+
+    response = loop.handle(TICKET)
+
+    assert response.diagnosis.root_cause == "Corrupted update database"
+
+
+def test_query_incidents_caps_the_limit_the_model_asks_for(monkeypatch):
+    seen: list[int] = []
+
+    def fake_query(service, severity, limit):
+        seen.append(limit)
+        return [], "mcp"
+
+    monkeypatch.setattr(tools.memory, "query_incidents", fake_query)
+
+    tools.run_tool("query_incidents", {"limit": 50})
+    tools.run_tool("query_incidents", {})
+
+    assert seen == [tools.QUERY_LIMIT_MAX, tools.QUERY_LIMIT_MAX]
+    assert tools.QUERY_INCIDENTS.input_schema["properties"]["limit"]["maximum"] == tools.QUERY_LIMIT_MAX
+
+
+def test_the_final_turn_forces_submit_diagnosis(fake_llm, monkeypatch, citations):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    llm = fake_llm([search])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
+
+    loop.handle(TICKET)
+
+    assert llm.forced == [None] * (settings.agent_max_turns - 1) + ["submit_diagnosis"]
+
+
+def test_the_final_turn_keeps_the_diagnosis_and_skips_other_tools(
+    fake_llm, monkeypatch, citations
+):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    final = Turn(
+        tool_uses=[
+            ToolUse(id="use-9", name="query_incidents", args={}),
+            ToolUse(id="use-10", name="submit_diagnosis", args=VALID),
+        ]
+    )
+    fake_llm([search] * (settings.agent_max_turns - 1) + [final])
+    ran: list[str] = []
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: (ran.append(name) or [], "mcp"))
+
+    response = loop.handle(TICKET)
+
+    assert response.diagnosis.root_cause == "Corrupted update database"
+    assert "query_incidents" not in ran
+    assert all(step.tool != "query_incidents" for step in response.evidence)
+
+
+def test_a_tool_on_the_final_turn_is_not_run_and_is_traced(
+    fake_llm, monkeypatch, citations, traced_spans
+):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    fake_llm([search])
+    ran: list[str] = []
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: (ran.append(name) or [], "mcp"))
+
+    response = loop.handle(TICKET)
+
+    assert response.diagnosis == loop.NO_DIAGNOSIS
+    assert len(ran) == settings.agent_max_turns - 1
+    skipped = [s for s in traced_spans if s["attributes"].get("error.type") == "tool_not_offered"]
+    assert len(skipped) == 1

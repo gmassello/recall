@@ -15,8 +15,8 @@ class CountingLLM:
         self.provider = getattr(llm, "provider", "unknown")
         self.turns = []
 
-    def converse(self, system, messages, tools):
-        turn = self.llm.converse(system, messages, tools)
+    def converse(self, system, messages, tools, force=None):
+        turn = self.llm.converse(system, messages, tools, force=force)
         self.turns.append(turn)
         return turn
 

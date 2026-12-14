@@ -120,3 +120,30 @@ def test_the_turn_reports_usage_with_thoughts_as_output(monkeypatch):
     assert turn.usage.cached_tokens == 0
     assert turn.response_model == "gemini-x-001"
     assert turn.finish_reason == "STOP"
+
+
+
+@pytest.mark.parametrize("force", [None, "submit_diagnosis"])
+def test_force_restricts_function_calling_to_one_tool(monkeypatch, force):
+    seen = {}
+    response = pytypes.SimpleNamespace(candidates=[])
+
+    def generate_content(**kw):
+        seen.update(kw)
+        return response
+
+    client = pytypes.SimpleNamespace(
+        models=pytypes.SimpleNamespace(generate_content=generate_content)
+    )
+    monkeypatch.setattr(gemini_provider.settings, "gemini_api_key", "k")
+    monkeypatch.setattr(gemini_provider.genai, "Client", lambda **kw: client)
+
+    GeminiProvider().converse("system", [Message(role="user", text="x")], [], force=force)
+
+    tool_config = seen["config"].tool_config
+    if force is None:
+        assert tool_config is None
+    else:
+        calling = tool_config.function_calling_config
+        assert calling.mode == types.FunctionCallingConfigMode.ANY
+        assert calling.allowed_function_names == [force]

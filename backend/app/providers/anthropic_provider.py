@@ -43,7 +43,11 @@ class AnthropicProvider:
         self.model = settings.anthropic_model
 
     def converse(
-        self, system: str, messages: list[Message], tools: list[ToolSpec]
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        force: str | None = None,
     ) -> Turn:
         response = self.client.messages.create(
             model=self.model,
@@ -58,6 +62,7 @@ class AnthropicProvider:
                 }
                 for tool in tools
             ],
+            **({"tool_choice": {"type": "tool", "name": force}} if force else {}),
         )
         usage = getattr(response, "usage", None)
         turn = Turn(

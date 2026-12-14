@@ -61,3 +61,16 @@ def test_the_turn_reports_usage_with_the_cache_in_the_input(client):
     assert (turn.usage.input_tokens, turn.usage.output_tokens) == (100, 9)
     assert turn.usage.cached_tokens == 60
     assert turn.finish_reason == "tool_use"
+
+
+@pytest.mark.parametrize("force", [None, "submit_diagnosis"])
+def test_force_sets_the_tool_choice(client, force):
+    fake = client()
+
+    bedrock.BedrockClaudeProvider().converse("system", MESSAGES, TOOLS, force=force)
+
+    tool_config = fake.kwargs["toolConfig"]
+    if force is None:
+        assert "toolChoice" not in tool_config
+    else:
+        assert tool_config["toolChoice"] == {"tool": {"name": force}}

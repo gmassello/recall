@@ -4,6 +4,8 @@ from app import memory
 from app.models import SEVERITIES
 from app.providers.base import ToolSpec
 
+QUERY_LIMIT_MAX = 10
+
 SEARCH_MEMORY = ToolSpec(
     name="search_memory",
     description=(
@@ -35,7 +37,7 @@ QUERY_INCIDENTS = ToolSpec(
         "properties": {
             "service": {"type": "string"},
             "severity": {"type": "string", "enum": SEVERITIES},
-            "limit": {"type": "integer", "default": 10, "minimum": 1, "maximum": 50},
+            "limit": {"type": "integer", "minimum": 1, "maximum": QUERY_LIMIT_MAX},
         },
     },
 )
@@ -86,7 +88,9 @@ def run_tool(name: str, args: dict[str, Any]) -> tuple[Any, str]:
         return _summarize(rows), via
     if name == QUERY_INCIDENTS.name:
         rows, via = memory.query_incidents(
-            args.get("service"), args.get("severity"), args.get("limit", 10)
+            args.get("service"),
+            args.get("severity"),
+            min(args.get("limit", QUERY_LIMIT_MAX), QUERY_LIMIT_MAX),
         )
         return _summarize(rows), via
     raise ValueError(f"Unknown tool: {name}")

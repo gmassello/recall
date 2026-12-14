@@ -138,8 +138,12 @@ and `test_recall_filters.py` are the gate.
 returns; if it does not validate, the error goes back to the model as a
 `tool_result` with `is_error` and the loop continues. If `submit_diagnosis`
 arrives in the same turn as other tools, it is discarded (the model has not seen
-the results yet). Once `agent_max_turns` is exhausted, `NO_DIAGNOSIS` is returned
-with `confidence=0.0`. The product rule: with no precedent in memory, the agent
+the results yet). The last of `agent_max_turns` offers only `submit_diagnosis`, with
+`FINAL_TURN` appended to the system prompt, and forces it in the provider
+(`converse(..., force=...)`: Gemini `mode=ANY`, Anthropic and Bedrock `tool_choice`),
+because offering one tool alone did not stop Gemini from calling another. Any other
+tool requested on that turn is not run (span `tool_not_offered`). If no diagnosis
+arrives anyway, `NO_DIAGNOSIS` is returned with `confidence=0.0`. The product rule: with no precedent in memory, the agent
 has to say so, not invent a root cause.
 
 ## Deploy

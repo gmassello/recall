@@ -99,3 +99,25 @@ def test_anthropic_input_tokens_include_the_cache(monkeypatch):
     assert (turn.usage.input_tokens, turn.usage.output_tokens) == (117, 5)
     assert turn.usage.cached_tokens == 100
     assert turn.response_model == "claude-x"
+
+
+
+@pytest.mark.parametrize("force", [None, "submit_diagnosis"])
+def test_anthropic_force_sets_tool_choice(monkeypatch, force):
+    seen = {}
+    response = types.SimpleNamespace(stop_reason="tool_use", content=[])
+
+    def create(**kw):
+        seen.update(kw)
+        return response
+
+    client = types.SimpleNamespace(messages=types.SimpleNamespace(create=create))
+    monkeypatch.setattr(anthropic_provider.settings, "anthropic_api_key", "k")
+    monkeypatch.setattr(anthropic_provider.anthropic, "Anthropic", lambda **kw: client)
+
+    AnthropicProvider().converse("system", [Message(role="user", text="x")], [], force=force)
+
+    if force is None:
+        assert "tool_choice" not in seen
+    else:
+        assert seen["tool_choice"] == {"type": "tool", "name": force}

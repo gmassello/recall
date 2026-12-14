@@ -63,7 +63,11 @@ class BedrockClaudeProvider:
         return self.model_id
 
     def converse(
-        self, system: str, messages: list[Message], tools: list[ToolSpec]
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        force: str | None = None,
     ) -> Turn:
         response = self.client.converse(
             modelId=self.model_id,
@@ -80,7 +84,8 @@ class BedrockClaudeProvider:
                         }
                     }
                     for tool in tools
-                ]
+                ],
+                **({"toolChoice": {"tool": {"name": force}}} if force else {}),
             },
         )
         usage = response.get("usage")

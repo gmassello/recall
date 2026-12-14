@@ -81,7 +81,11 @@ class GeminiProvider:
         self.model = settings.gemini_model
 
     def converse(
-        self, system: str, messages: list[Message], tools: list[ToolSpec]
+        self,
+        system: str,
+        messages: list[Message],
+        tools: list[ToolSpec],
+        force: str | None = None,
     ) -> Turn:
         names = _name_by_id(messages)
         response = self.client.models.generate_content(
@@ -105,6 +109,14 @@ class GeminiProvider:
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(
                     disable=True
                 ),
+                tool_config=types.ToolConfig(
+                    function_calling_config=types.FunctionCallingConfig(
+                        mode=types.FunctionCallingConfigMode.ANY,
+                        allowed_function_names=[force],
+                    )
+                )
+                if force
+                else None,
             ),
         )
         usage = _usage(response)

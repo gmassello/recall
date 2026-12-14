@@ -29,6 +29,16 @@ made-up root cause is not."""
 
 NO_CONTENT = "(no content)"
 
+FINAL_TURN = """
+
+This is your final turn and submit_diagnosis is the only tool left. Call it now
+with what you have. If memory had nothing similar, say so in root_cause and set a
+low confidence."""
+
+TOOL_NOT_OFFERED = {
+    "error": "Only submit_diagnosis was available on the final turn; this call was not run."
+}
+
 DIAGNOSIS_REQUEST = (
     "You did not call any tool. If you already have what you need, call "
     "submit_diagnosis; if you are missing context, use search_memory or query_incidents."
@@ -185,11 +195,8 @@ def handle_events(ticket: dict) -> Iterator[AgentEvent]:
         "recall.turns": 0,
         "recall.tool_calls": 0,
     }
-    tool_definitions = _dumps(
-        [{"name": t.name, "description": t.description} for t in TOOLS]
-    )
     try:
-        yield from _run(ticket, llm, model, base, root, totals, tool_definitions)
+        yield from _run(ticket, llm, model, base, root, totals)
     except Exception as exc:
         root.status = "error"
         root.set_attribute("error.type", type(exc).__name__)
@@ -201,7 +208,7 @@ def handle_events(ticket: dict) -> Iterator[AgentEvent]:
         sentry_sdk.flush(timeout=2)
 
 
-def _run(ticket, llm, model, base, root, totals, tool_definitions) -> Iterator[AgentEvent]:
+def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
     messages = [Message(role="user", text=_prompt(ticket))]
     evidence: list[EvidenceStep] = []
     diagnosis: Diagnosis | None = None
@@ -214,8 +221,11 @@ def _run(ticket, llm, model, base, root, totals, tool_definitions) -> Iterator[A
         )
         return step
 
-    for _ in range(settings.agent_max_turns):
+    for turn_index in range(settings.agent_max_turns):
         totals["recall.turns"] += 1
+        final = turn_index == settings.agent_max_turns - 1
+        system = SYSTEM + FINAL_TURN if final else SYSTEM
+        offered = [SUBMIT_DIAGNOSIS] if final else TOOLS
         with sentry_sdk.start_span(
             name=f"chat {model}",
             attributes={
@@ -223,13 +233,19 @@ def _run(ticket, llm, model, base, root, totals, tool_definitions) -> Iterator[A
                 "sentry.op": "gen_ai.chat",
                 "gen_ai.operation.name": "chat",
                 "gen_ai.request.max_tokens": settings.max_tokens,
-                "gen_ai.system_instructions": SYSTEM,
-                "gen_ai.tool.definitions": tool_definitions,
+                "gen_ai.system_instructions": system,
+                "gen_ai.tool.definitions": _dumps(
+                    [{"name": t.name, "description": t.description} for t in offered]
+                ),
                 "gen_ai.input.messages": _trace_messages(messages),
+                "recall.final_turn": final,
+                "recall.forced_tool": SUBMIT_DIAGNOSIS.name if final else "",
             },
             parent_span=root,
         ) as span:
-            turn = llm.converse(SYSTEM, messages, TOOLS)
+            turn = llm.converse(
+                system, messages, offered, force=SUBMIT_DIAGNOSIS.name if final else None
+            )
             _trace_turn(span, turn, totals)
         if turn.truncated:
             log.warning(
@@ -245,10 +261,16 @@ def _run(ticket, llm, model, base, root, totals, tool_definitions) -> Iterator[A
             Message(role="assistant", text=turn.text or None, tool_uses=turn.tool_uses)
         )
         results: list[ToolResult] = []
-        has_other_tools = any(
-            use.name != SUBMIT_DIAGNOSIS.name for use in turn.tool_uses
-        )
-        for use in turn.tool_uses:
+        uses = turn.tool_uses
+        if final:
+            for use in uses:
+                if use.name != SUBMIT_DIAGNOSIS.name:
+                    totals["recall.tool_calls"] += 1
+                    with _tool_span(base, root, use) as span:
+                        _fail(span, "tool_not_offered", TOOL_NOT_OFFERED)
+            uses = [use for use in uses if use.name == SUBMIT_DIAGNOSIS.name]
+        has_other_tools = any(use.name != SUBMIT_DIAGNOSIS.name for use in uses)
+        for use in uses:
             totals["recall.tool_calls"] += 1
             if use.name == SUBMIT_DIAGNOSIS.name:
                 with _tool_span(base, root, use) as span:
