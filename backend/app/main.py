@@ -36,6 +36,7 @@ if settings.sentry_dsn:
         dsn=settings.sentry_dsn,
         environment=settings.sentry_environment,
         traces_sample_rate=1.0,
+        data_collection={"user_info": False},
         integrations=[LoggingIntegration(level=logging.WARNING)],
         disabled_integrations=_llm_integrations(),
     )

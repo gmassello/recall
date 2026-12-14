@@ -395,3 +395,18 @@ def test_a_failing_lookup_does_not_count_as_empty(fake_llm, monkeypatch, citatio
     loop.handle(TICKET)
 
     assert llm.forced.count("submit_diagnosis") == 1
+
+
+def test_sentry_never_collects_the_visitor_ip(monkeypatch):
+    import importlib
+
+    import sentry_sdk
+
+    import app.main
+
+    seen: dict = {}
+    monkeypatch.setattr(app.main.settings, "sentry_dsn", "https://public@sentry.invalid/1")
+    monkeypatch.setattr(sentry_sdk, "init", lambda **kw: seen.update(kw))
+    importlib.reload(app.main)
+
+    assert seen["data_collection"]["user_info"] is False
