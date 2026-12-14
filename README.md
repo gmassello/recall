@@ -272,6 +272,7 @@ Then configure the repo:
 | `COCKROACH_MCP_API_KEY` | `LLM_PROVIDER`, `EMBEDDING_PROVIDER` |
 | `GEMINI_API_KEY` | `GEMINI_MODEL`, `GEMINI_EMBEDDING_MODEL` |
 | `DEMO_API_KEY` | `BEDROCK_MODEL_ID`, `BEDROCK_EMBEDDING_MODEL_ID` |
+| `SENTRY_DSN` | |
 
 The trust policy is matched against the `sub` claim GitHub emits, which carries
 the immutable numeric IDs of the owner and the repo, not their names — copying a

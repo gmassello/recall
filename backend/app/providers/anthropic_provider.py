@@ -4,7 +4,7 @@ from typing import Any
 import anthropic
 
 from app.config import settings
-from app.providers.base import Message, ToolSpec, ToolUse, Turn
+from app.providers.base import Message, ToolSpec, ToolUse, Turn, Usage
 
 
 def _as_text(content: Any) -> str:
@@ -34,6 +34,8 @@ def _to_anthropic_message(message: Message) -> dict[str, Any]:
 
 
 class AnthropicProvider:
+    provider = "anthropic"
+
     def __init__(self) -> None:
         if not settings.anthropic_api_key:
             raise RuntimeError("ANTHROPIC_API_KEY is required with LLM_PROVIDER=anthropic")
@@ -57,7 +59,20 @@ class AnthropicProvider:
                 for tool in tools
             ],
         )
-        turn = Turn(truncated=response.stop_reason == "max_tokens")
+        usage = getattr(response, "usage", None)
+        turn = Turn(
+            truncated=response.stop_reason == "max_tokens",
+            response_model=getattr(response, "model", None),
+            finish_reason=response.stop_reason,
+        )
+        if usage is not None:
+            cached = (getattr(usage, "cache_read_input_tokens", None) or 0)
+            written = (getattr(usage, "cache_creation_input_tokens", None) or 0)
+            turn.usage = Usage(
+                input_tokens=usage.input_tokens + cached + written,
+                output_tokens=usage.output_tokens,
+                cached_tokens=cached,
+            )
         for block in response.content:
             if block.type == "text":
                 turn.text += block.text

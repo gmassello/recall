@@ -11,6 +11,7 @@ TEST_ENV = {
     "AWS_SESSION_TOKEN": "",
     "COCKROACH_MCP_URL": "",
     "COCKROACH_MCP_API_KEY": "",
+    "SENTRY_DSN": "",
 }
 
 os.environ.update(TEST_ENV)

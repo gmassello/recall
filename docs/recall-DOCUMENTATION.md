@@ -375,6 +375,8 @@ npm run dev                   # http://localhost:5173 (proxies /api → :8000)
 | `GEMINI_MODEL` | no | `gemini-flash-latest` | Chat model with function calling |
 | `GEMINI_EMBEDDING_MODEL` | no | `gemini-embedding-001` | `output_dimensionality=1024` → no table migration |
 | `DEMO_API_KEY` | no | — | Shared key demanded on the destructive endpoints (`DELETE`, `PATCH`) as `X-API-Key`. Empty leaves them open |
+| `SENTRY_DSN` | no | — | Sentry Agent Tracing. Each agent run sends an `invoke_agent` span with one `chat` span per model turn (tokens, model, messages) and one `execute_tool` span per tool. Empty turns Sentry off |
+| `SENTRY_ENVIRONMENT` | no | `local` | Sentry environment; the deploy sets `production` |
 | `MOCK_SEED` | no | — | Seed of the ticket generator → reproducible demo (§9) |
 | `CORS_ORIGINS` | no | `http://localhost:5173` | Comma-separated allowed origins. In the deploy it is computed from the CloudFront domain |
 

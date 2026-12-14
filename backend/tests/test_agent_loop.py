@@ -179,3 +179,87 @@ def test_error_results_are_marked_is_error(fake_llm, monkeypatch, citations):
         r for m in llm.calls[1] for r in m.tool_results if r.id == "b1"
     ]
     assert flagged and flagged[0].is_error is True
+
+
+@pytest.fixture
+def traced_spans():
+    import sentry_sdk
+    from sentry_sdk.transport import Transport
+
+    class DropTransport(Transport):
+        def capture_envelope(self, envelope) -> None:
+            pass
+
+    spans: list[dict] = []
+    sentry_sdk.init(
+        dsn="https://public@sentry.invalid/1",
+        transport=DropTransport,
+        traces_sample_rate=1.0,
+        before_send_span=lambda span, hint: spans.append(span),
+    )
+    yield spans
+    sentry_sdk.get_client().close()
+    sentry_sdk.init()
+
+
+def test_the_run_is_traced_as_an_agent_with_chat_and_tool_spans(
+    fake_llm, monkeypatch, citations, traced_spans
+):
+    from app.providers.base import Usage
+
+    search = ToolUse(id="use-0", name="search_memory", args={"symptom": "reboot"})
+    first = Turn(
+        tool_uses=[search],
+        usage=Usage(input_tokens=120, output_tokens=30, reasoning_tokens=10),
+        response_model="gemini-test-001",
+        finish_reason="STOP",
+    )
+    second = submit(VALID)
+    second.usage = Usage(input_tokens=200, output_tokens=40)
+    fake_llm([first, second])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
+
+    loop.handle(TICKET)
+
+    by_op = {}
+    for span in traced_spans:
+        by_op.setdefault(span["attributes"]["sentry.op"], []).append(span)
+    root = by_op["gen_ai.invoke_agent"][0]
+    chats = by_op["gen_ai.chat"]
+    tools_run = [s["attributes"]["gen_ai.tool.name"] for s in by_op["gen_ai.execute_tool"]]
+
+    assert root["name"] == "invoke_agent recall-triage"
+    assert {s["parent_span_id"] for s in chats + by_op["gen_ai.execute_tool"]} == {
+        root["span_id"]
+    }
+    assert [c["attributes"]["gen_ai.usage.input_tokens"] for c in chats] == [120, 200]
+    assert chats[0]["attributes"]["gen_ai.usage.reasoning.output_tokens"] == 10
+    assert chats[0]["attributes"]["gen_ai.response.model"] == "gemini-test-001"
+    assert tools_run == ["search_memory", "submit_diagnosis"]
+    assert root["attributes"]["recall.input_tokens"] == 320
+    assert root["attributes"]["recall.tool_calls"] == 2
+    assert root["attributes"]["recall.diagnosed"] is True
+    assert {s["attributes"]["gen_ai.conversation.id"] for s in traced_spans if s["attributes"]["sentry.op"].startswith("gen_ai.")} == {"ticket-1"}
+
+
+def test_a_failing_tool_marks_its_span_as_error(fake_llm, monkeypatch, citations, traced_spans):
+    search = ToolUse(id="use-0", name="search_memory", args={})
+    fake_llm([Turn(tool_uses=[search]), submit(VALID)])
+
+    def boom(name, args):
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr(loop, "run_tool", boom)
+
+    loop.handle(TICKET)
+
+    failed = [s for s in traced_spans if s["attributes"].get("gen_ai.tool.name") == "search_memory"]
+    assert failed[0]["status"] == "error"
+    assert failed[0]["attributes"]["error.type"] == "RuntimeError"
+
+
+def test_the_suite_never_reaches_the_real_sentry_project():
+    import app.main  # noqa: F401
+    from app.config import Settings
+
+    assert Settings().sentry_dsn == ""

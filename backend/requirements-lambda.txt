@@ -7,3 +7,4 @@ boto3>=1.43,<2
 mcp>=1.28,<2
 google-genai>=1.0,<2
 sse-starlette>=3.4,<4
+sentry-sdk[fastapi]>=3.1,<4

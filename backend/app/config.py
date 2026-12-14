@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     cockroach_mcp_cluster_id: str = ""
 
     cors_origins: str = "http://localhost:5173"
+    sentry_dsn: str = ""
+    sentry_environment: str = "local"
     demo_api_key: str = ""
 
     @property

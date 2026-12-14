@@ -1,12 +1,15 @@
+import json
 import logging
 from collections.abc import Iterator
+from typing import Any
 
+import sentry_sdk
 from pydantic import ValidationError
 
 from app.agent.tools import SUBMIT_DIAGNOSIS, TOOLS, cite_recalled, run_tool
 from app.config import settings
 from app.models import Diagnosis, EvidenceStep, HandleResponse, RelevantIncident
-from app.providers.base import Message, ToolResult
+from app.providers.base import Message, ToolResult, ToolUse, Turn
 from app.providers.registry import get_llm
 
 log = logging.getLogger(__name__)
@@ -73,6 +76,83 @@ def _best_incident(evidence: list[EvidenceStep]) -> RelevantIncident | None:
 
 AgentEvent = tuple[str, EvidenceStep | HandleResponse]
 
+AGENT_NAME = "recall-triage"
+
+
+def _dumps(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, default=str)
+
+
+def _trace_parts(text: str | None, uses: list[ToolUse]) -> list[dict]:
+    parts: list[dict] = [{"type": "text", "content": text}] if text else []
+    parts += [
+        {"type": "tool_call", "id": u.id, "name": u.name, "arguments": u.args}
+        for u in uses
+    ]
+    return parts
+
+
+def _trace_messages(messages: list[Message]) -> str:
+    return _dumps(
+        [
+            {
+                "role": "tool" if m.tool_results else m.role,
+                "parts": _trace_parts(m.text, m.tool_uses)
+                + [
+                    {"type": "tool_call_response", "id": r.id, "response": r.content}
+                    for r in m.tool_results
+                ],
+            }
+            for m in messages
+        ]
+    )
+
+
+def _trace_turn(span, turn: Turn, totals: dict[str, int]) -> None:
+    span.set_attribute(
+        "gen_ai.output.messages",
+        _dumps([{"role": "assistant", "parts": _trace_parts(turn.text, turn.tool_uses)}]),
+    )
+    if turn.response_model:
+        span.set_attribute("gen_ai.response.model", turn.response_model)
+    if turn.finish_reason:
+        span.set_attribute("gen_ai.response.finish_reasons", [turn.finish_reason])
+    if turn.usage is None:
+        return
+    usage = turn.usage
+    span.set_attributes(
+        {
+            "gen_ai.usage.input_tokens": usage.input_tokens,
+            "gen_ai.usage.output_tokens": usage.output_tokens,
+            "gen_ai.usage.total_tokens": usage.input_tokens + usage.output_tokens,
+            "gen_ai.usage.reasoning.output_tokens": usage.reasoning_tokens,
+            "gen_ai.usage.cache_read.input_tokens": usage.cached_tokens,
+        }
+    )
+    totals["recall.input_tokens"] += usage.input_tokens
+    totals["recall.output_tokens"] += usage.output_tokens
+    totals["recall.reasoning_tokens"] += usage.reasoning_tokens
+
+
+def _tool_span(base: dict, parent, use: ToolUse):
+    return sentry_sdk.start_span(
+        name=f"execute_tool {use.name}",
+        attributes={
+            **base,
+            "sentry.op": "gen_ai.execute_tool",
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": use.name,
+            "gen_ai.tool.call.arguments": _dumps(use.args),
+        },
+        parent_span=parent,
+    )
+
+
+def _fail(span, error_type: str, result: Any) -> None:
+    span.status = "error"
+    span.set_attribute("error.type", error_type)
+    span.set_attribute("gen_ai.tool.call.result", _dumps(result))
+
 
 def handle(ticket: dict) -> HandleResponse:
     *_, (_, result) = handle_events(ticket)
@@ -81,6 +161,47 @@ def handle(ticket: dict) -> HandleResponse:
 
 def handle_events(ticket: dict) -> Iterator[AgentEvent]:
     llm = get_llm()
+    model = getattr(llm, "model", "unknown")
+    base = {
+        "gen_ai.agent.name": AGENT_NAME,
+        "gen_ai.provider.name": getattr(llm, "provider", "unknown"),
+        "gen_ai.request.model": model,
+        "gen_ai.conversation.id": str(ticket["id"]),
+    }
+    root = sentry_sdk.start_span(
+        name=f"invoke_agent {AGENT_NAME}",
+        attributes={
+            **base,
+            "sentry.op": "gen_ai.invoke_agent",
+            "gen_ai.operation.name": "invoke_agent",
+            "recall.ticket.service": ticket.get("service") or "unknown",
+        },
+        active=False,
+    )
+    totals = {
+        "recall.input_tokens": 0,
+        "recall.output_tokens": 0,
+        "recall.reasoning_tokens": 0,
+        "recall.turns": 0,
+        "recall.tool_calls": 0,
+    }
+    tool_definitions = _dumps(
+        [{"name": t.name, "description": t.description} for t in TOOLS]
+    )
+    try:
+        yield from _run(ticket, llm, model, base, root, totals, tool_definitions)
+    except Exception as exc:
+        root.status = "error"
+        root.set_attribute("error.type", type(exc).__name__)
+        raise
+    finally:
+        root.set_attributes(totals)
+        root.end()
+        # ponytail: blocking flush so a frozen Lambda does not keep the spans; up to 2 s at stream end, move to a Lambda extension if it shows
+        sentry_sdk.flush(timeout=2)
+
+
+def _run(ticket, llm, model, base, root, totals, tool_definitions) -> Iterator[AgentEvent]:
     messages = [Message(role="user", text=_prompt(ticket))]
     evidence: list[EvidenceStep] = []
     diagnosis: Diagnosis | None = None
@@ -94,7 +215,22 @@ def handle_events(ticket: dict) -> Iterator[AgentEvent]:
         return step
 
     for _ in range(settings.agent_max_turns):
-        turn = llm.converse(SYSTEM, messages, TOOLS)
+        totals["recall.turns"] += 1
+        with sentry_sdk.start_span(
+            name=f"chat {model}",
+            attributes={
+                **base,
+                "sentry.op": "gen_ai.chat",
+                "gen_ai.operation.name": "chat",
+                "gen_ai.request.max_tokens": settings.max_tokens,
+                "gen_ai.system_instructions": SYSTEM,
+                "gen_ai.tool.definitions": tool_definitions,
+                "gen_ai.input.messages": _trace_messages(messages),
+            },
+            parent_span=root,
+        ) as span:
+            turn = llm.converse(SYSTEM, messages, TOOLS)
+            _trace_turn(span, turn, totals)
         if turn.truncated:
             log.warning(
                 "The provider truncated the turn at max_tokens=%s: the tool_use may be missing",
@@ -113,34 +249,49 @@ def handle_events(ticket: dict) -> Iterator[AgentEvent]:
             use.name != SUBMIT_DIAGNOSIS.name for use in turn.tool_uses
         )
         for use in turn.tool_uses:
+            totals["recall.tool_calls"] += 1
             if use.name == SUBMIT_DIAGNOSIS.name:
-                if has_other_tools:
-                    results.append(
-                        ToolResult(
-                            id=use.id,
-                            content=PREMATURE_DIAGNOSIS,
-                            is_error=True,
+                with _tool_span(base, root, use) as span:
+                    if has_other_tools:
+                        _fail(span, "premature_diagnosis", PREMATURE_DIAGNOSIS)
+                        results.append(
+                            ToolResult(
+                                id=use.id,
+                                content=PREMATURE_DIAGNOSIS,
+                                is_error=True,
+                            )
                         )
-                    )
-                    continue
-                try:
-                    diagnosis = Diagnosis.model_validate(use.args)
-                except ValidationError as exc:
-                    log.warning("submit_diagnosis with invalid arguments: %s", exc)
-                    returned = {"error": str(exc)}
-                    yield ("evidence", emit(use, returned, "error", results))
+                        continue
+                    try:
+                        diagnosis = Diagnosis.model_validate(use.args)
+                    except ValidationError as exc:
+                        log.warning("submit_diagnosis with invalid arguments: %s", exc)
+                        returned = {"error": str(exc)}
+                        _fail(span, "invalid_diagnosis", returned)
+                        step = emit(use, returned, "error", results)
+                    else:
+                        root.set_attribute("recall.confidence", diagnosis.confidence)
+                        continue
+                yield ("evidence", step)
                 continue
-            try:
-                returned, via = run_tool(use.name, use.args)
-            except Exception as exc:
-                log.exception("Tool %s failed", use.name)
-                returned, via = {"error": str(exc)}, "error"
-            yield ("evidence", emit(use, returned, via, results))
+            with _tool_span(base, root, use) as span:
+                try:
+                    returned, via = run_tool(use.name, use.args)
+                except Exception as exc:
+                    log.exception("Tool %s failed", use.name)
+                    returned, via = {"error": str(exc)}, "error"
+                    _fail(span, type(exc).__name__, returned)
+                else:
+                    span.set_attribute("gen_ai.tool.call.result", _dumps(returned))
+                span.set_attribute("recall.read_path", via)
+                step = emit(use, returned, via, results)
+            yield ("evidence", step)
 
         if diagnosis is not None:
             break
         messages.append(Message(role="user", tool_results=results))
 
+    root.set_attribute("recall.diagnosed", diagnosis is not None)
     cite_recalled(evidence)
     yield (
         "result",

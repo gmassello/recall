@@ -105,6 +105,7 @@ params = {
     "GeminiModel": env("GEMINI_MODEL", "gemini-flash-latest"),
     "GeminiEmbeddingModel": env("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"),
     "DemoApiKey": env("DEMO_API_KEY", ""),
+    "SentryDsn": env("SENTRY_DSN", ""),
 }
 with open(sys.argv[1], "w") as fh:
     json.dump({"Parameters": params}, fh)

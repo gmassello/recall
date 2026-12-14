@@ -90,3 +90,33 @@ def test_the_embedding_comes_out_normalized(monkeypatch):
     vector = GeminiEmbedder().embed("a symptom")
 
     assert vector == [0.6, 0.8]
+
+
+def test_the_turn_reports_usage_with_thoughts_as_output(monkeypatch):
+    part = pytypes.SimpleNamespace(text="hi", function_call=None)
+    candidate = pytypes.SimpleNamespace(
+        finish_reason=types.FinishReason.STOP,
+        content=pytypes.SimpleNamespace(parts=[part]),
+    )
+    usage = pytypes.SimpleNamespace(
+        prompt_token_count=100,
+        candidates_token_count=20,
+        thoughts_token_count=50,
+        cached_content_token_count=None,
+    )
+    response = pytypes.SimpleNamespace(
+        candidates=[candidate], usage_metadata=usage, model_version="gemini-x-001"
+    )
+    client = pytypes.SimpleNamespace(
+        models=pytypes.SimpleNamespace(generate_content=lambda **kw: response)
+    )
+    monkeypatch.setattr(gemini_provider.settings, "gemini_api_key", "k")
+    monkeypatch.setattr(gemini_provider.genai, "Client", lambda **kw: client)
+
+    turn = GeminiProvider().converse("system", [Message(role="user", text="x")], [])
+
+    assert (turn.usage.input_tokens, turn.usage.output_tokens) == (100, 70)
+    assert turn.usage.reasoning_tokens == 50
+    assert turn.usage.cached_tokens == 0
+    assert turn.response_model == "gemini-x-001"
+    assert turn.finish_reason == "STOP"

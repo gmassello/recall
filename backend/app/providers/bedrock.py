@@ -5,7 +5,7 @@ from typing import Any
 import boto3
 
 from app.config import settings
-from app.providers.base import Message, ToolSpec, ToolUse, Turn
+from app.providers.base import Message, ToolSpec, ToolUse, Turn, Usage
 
 BEARER_TOKEN_ENV = "AWS_BEARER_TOKEN_BEDROCK"
 
@@ -52,9 +52,15 @@ def _to_bedrock_message(message: Message) -> dict[str, Any]:
 
 
 class BedrockClaudeProvider:
+    provider = "aws.bedrock"
+
     def __init__(self) -> None:
         self.client = _client()
         self.model_id = settings.bedrock_model_id
+
+    @property
+    def model(self) -> str:
+        return self.model_id
 
     def converse(
         self, system: str, messages: list[Message], tools: list[ToolSpec]
@@ -77,7 +83,20 @@ class BedrockClaudeProvider:
                 ]
             },
         )
-        turn = Turn(truncated=response.get("stopReason") == "max_tokens")
+        usage = response.get("usage")
+        turn = Turn(
+            truncated=response.get("stopReason") == "max_tokens",
+            response_model=self.model_id,
+            finish_reason=response.get("stopReason"),
+        )
+        if usage:
+            cached = usage.get("cacheReadInputTokens", 0)
+            written = usage.get("cacheWriteInputTokens", 0)
+            turn.usage = Usage(
+                input_tokens=usage.get("inputTokens", 0) + cached + written,
+                output_tokens=usage.get("outputTokens", 0),
+                cached_tokens=cached,
+            )
         for block in response["output"]["message"]["content"]:
             if "text" in block:
                 turn.text += block["text"]

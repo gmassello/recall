@@ -5,7 +5,7 @@ from google import genai
 from google.genai import types
 
 from app.config import settings
-from app.providers.base import Message, ToolSpec, ToolUse, Turn
+from app.providers.base import Message, ToolSpec, ToolUse, Turn, Usage
 
 _ROLE = {"assistant": "model"}
 _DROP_KEYS = {"default", "title", "additionalProperties", "$schema"}
@@ -60,7 +60,22 @@ def _to_gemini_content(message: Message, names: dict[str, str]) -> types.Content
     return types.Content(role=_ROLE.get(message.role, message.role), parts=parts)
 
 
+def _usage(response: Any) -> Usage | None:
+    meta = getattr(response, "usage_metadata", None)
+    if meta is None:
+        return None
+    thoughts = meta.thoughts_token_count or 0
+    return Usage(
+        input_tokens=meta.prompt_token_count or 0,
+        output_tokens=(meta.candidates_token_count or 0) + thoughts,
+        reasoning_tokens=thoughts,
+        cached_tokens=meta.cached_content_token_count or 0,
+    )
+
+
 class GeminiProvider:
+    provider = "gcp.gemini"
+
     def __init__(self) -> None:
         self.client = _client("LLM_PROVIDER=gemini")
         self.model = settings.gemini_model
@@ -92,11 +107,19 @@ class GeminiProvider:
                 ),
             ),
         )
+        usage = _usage(response)
+        response_model = getattr(response, "model_version", None)
         candidates = response.candidates or []
         if not candidates:
-            return Turn()
+            return Turn(usage=usage, response_model=response_model)
         candidate = candidates[0]
-        turn = Turn(truncated=candidate.finish_reason == types.FinishReason.MAX_TOKENS)
+        finish = candidate.finish_reason
+        turn = Turn(
+            truncated=finish == types.FinishReason.MAX_TOKENS,
+            usage=usage,
+            response_model=response_model,
+            finish_reason=getattr(finish, "name", None) or (str(finish) if finish else None),
+        )
         parts = candidate.content.parts if candidate.content else None
         for part in parts or []:
             if part.text:

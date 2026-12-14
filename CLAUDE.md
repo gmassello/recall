@@ -10,6 +10,7 @@ Everything runs from `backend/` with the local venv (`.venv/bin/...`):
 .venv/bin/pip install -r requirements.txt ruff==0.15.22
 .venv/bin/python -m app.db              # creates/updates the schema in Cockroach
 .venv/bin/python -m seed.seed_memory    # loads example incidents + tickets (idempotent by external_id)
+.venv/bin/python -m scripts.run_ticket TKT-003 [--sentry]  # one ticket through the agent, nothing saved: timeline + tokens
 .venv/bin/uvicorn app.main:app --reload # http://localhost:8000/docs
 
 .venv/bin/pytest                        # full suite (needs neither DB nor AWS)
@@ -86,6 +87,7 @@ Layers and their boundaries:
 - `app/agent/` — `tools.py` declares the `ToolSpec`s and executes them; `loop.py`
   runs the turn loop. The loop is provider agnostic: it speaks the dataclasses of
   `providers/base.py` (`Message`, `ToolUse`, `ToolResult`, `Turn`).
+- Sentry Agent Tracing lives in `loop.py` only: one `gen_ai.invoke_agent` span per run, a `gen_ai.chat` span around every `converse` and a `gen_ai.execute_tool` span around every tool. Providers never import Sentry; they only fill `Turn.usage`, `response_model` and `finish_reason`. `main.py` disables Sentry's own Anthropic and Google GenAI integrations, which would duplicate the `chat` spans. With `SENTRY_DSN` empty every span is a no-op.
 - `app/postmortem.py` — `write_postmortem()`: the only writer that closes the
   loop, turning a resolved ticket into a new row in `incidents`.
 - `app/providers/` — `registry.py` resolves `LLM_PROVIDER` / `EMBEDDING_PROVIDER`
@@ -159,6 +161,7 @@ Things that only exist for the deploy, and are easy to break from the outside:
 - `backend/run.sh` is the Lambda entrypoint (the Web Adapter execs it; there is
   no Python handler), and `backend/certs/cockroach-root.crt` is the CA bundle
   `PGSSLROOTCERT` points at. Both are copied into the package by `deploy.sh`.
+- `SENTRY_DSN` is a repo secret passed as the `SentryDsn` stack parameter; empty deploys without Sentry.
 - `CORS_ORIGINS` is computed at deploy time from the CloudFront domain
   (`template.yaml`); locally it comes from `.env`.
 

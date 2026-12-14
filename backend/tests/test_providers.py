@@ -76,3 +76,26 @@ def test_bedrock_marks_the_error_result_as_a_status():
     ]
 
     assert statuses == ["success", "error"]
+
+
+def test_anthropic_input_tokens_include_the_cache(monkeypatch):
+    usage = types.SimpleNamespace(
+        input_tokens=10,
+        output_tokens=5,
+        cache_read_input_tokens=100,
+        cache_creation_input_tokens=7,
+    )
+    response = types.SimpleNamespace(
+        stop_reason="tool_use", content=[], usage=usage, model="claude-x"
+    )
+    client = types.SimpleNamespace(
+        messages=types.SimpleNamespace(create=lambda **kw: response)
+    )
+    monkeypatch.setattr(anthropic_provider.settings, "anthropic_api_key", "k")
+    monkeypatch.setattr(anthropic_provider.anthropic, "Anthropic", lambda **kw: client)
+
+    turn = AnthropicProvider().converse("system", [Message(role="user", text="x")], [])
+
+    assert (turn.usage.input_tokens, turn.usage.output_tokens) == (117, 5)
+    assert turn.usage.cached_tokens == 100
+    assert turn.response_model == "claude-x"

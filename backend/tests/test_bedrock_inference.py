@@ -19,6 +19,7 @@ class FakeClient:
         return {
             "stopReason": self.stop_reason,
             "output": {"message": {"content": [{"text": "done"}]}},
+            "usage": {"inputTokens": 40, "outputTokens": 9, "cacheReadInputTokens": 60},
         }
 
 
@@ -50,3 +51,13 @@ def test_the_turn_reports_truncation(client, stop_reason, expected):
     turn = bedrock.BedrockClaudeProvider().converse("system", MESSAGES, TOOLS)
 
     assert turn.truncated is expected
+
+
+def test_the_turn_reports_usage_with_the_cache_in_the_input(client):
+    client()
+
+    turn = bedrock.BedrockClaudeProvider().converse("system", MESSAGES, TOOLS)
+
+    assert (turn.usage.input_tokens, turn.usage.output_tokens) == (100, 9)
+    assert turn.usage.cached_tokens == 60
+    assert turn.finish_reason == "tool_use"
