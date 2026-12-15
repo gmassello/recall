@@ -9,6 +9,7 @@
   <a href="https://d2n13wfb8jv9v.cloudfront.net"><b>Live demo</b></a> ·
   <a href="https://youtu.be/L3CkZax88dU"><b>Video (2:57)</b></a> ·
   <a href="SUBMISSION.md"><b>Submission</b></a> ·
+  <a href="https://dev.to/gmassello/my-ai-agent-kept-searching-and-never-answered-sentry-showed-me-why-53hp"><b>Sentry post</b></a> ·
   <a href="docs/recall-DOCUMENTATION.md"><b>Full docs</b></a>
 </p>
 
@@ -49,9 +50,21 @@ inventing a root cause. That rule is the point of the product.
 > [`SUBMISSION.md`](SUBMISSION.md) lists which CockroachDB tools and AWS services
 > this uses, and how.
 
+## Sentry Agent Tracing Challenge
+
+recall was also entered in the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02) on DEV (published 2026-12-15).
+
+- **Post:** [My AI agent kept searching and never answered. Sentry showed me why](https://dev.to/gmassello/my-ai-agent-kept-searching-and-never-answered-sentry-showed-me-why-53hp)
+- **Video (1:35):** https://youtu.be/EqbpnNzfjaY
+- **New for that challenge:**
+  - Sentry Agent Tracing in `backend/app/agent/loop.py`;
+  - the forced last turn and the early close;
+  - the 72-run before/after eval ([`docs/sentry-eval.md`](docs/sentry-eval.md)).
+- **Post source and screenshots:** [`docs/devto-post.md`](docs/devto-post.md), `video-sentry/img/post/`. The video is built from `video-sentry/` ([`docs/video-script-sentry.md`](docs/video-script-sentry.md)).
+
 ## Contents
 
-[Screens](#screens) · [How it works](#how-it-works) · [Quickstart](#quickstart) ·
+[Sentry challenge](#sentry-agent-tracing-challenge) · [Screens](#screens) · [How it works](#how-it-works) · [Quickstart](#quickstart) ·
 [Providers](#providers) · [Demo flow](#demo-flow) · [API](#api) ·
 [Deploy on AWS](#deploy-on-aws) · [Tests](#tests) · [Roadmap](#roadmap)
 

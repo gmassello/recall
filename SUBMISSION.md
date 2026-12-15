@@ -13,6 +13,8 @@ resolved incident improves the diagnosis of the next one.
 | **Video** | https://youtu.be/L3CkZax88dU |
 | **Repo** | https://github.com/gmassello/recall |
 | **License** | [MIT](LICENSE) |
+
+> **Later entry.** recall was also entered in the **Sentry Agent Tracing Challenge** (DEV, published 2026-12-15): [post](https://dev.to/gmassello/my-ai-agent-kept-searching-and-never-answered-sentry-showed-me-why-53hp) · [video](https://youtu.be/EqbpnNzfjaY). That entry credits this hackathon as prior work. The new work is the Sentry tracing, the two agent fixes and the 72-run eval ([`docs/sentry-eval.md`](docs/sentry-eval.md)).
 | **Reference docs** | [`docs/recall-DOCUMENTATION.md`](docs/recall-DOCUMENTATION.md) |
 
 ---

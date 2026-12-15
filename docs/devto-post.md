@@ -1,6 +1,7 @@
 ---
 title: "My AI agent kept searching and never answered. Sentry showed me why"
-published: false
+published: true
+# Published 2026-12-15: https://dev.to/gmassello/my-ai-agent-kept-searching-and-never-answered-sentry-showed-me-why-53hp
 tags: devchallenge, sentrychallenge, ai, python
 ---
 
