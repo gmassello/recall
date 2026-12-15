@@ -15,7 +15,7 @@ const imageSize = (src: string) =>
 
 const withSizes = async (shots: Shot[]) =>
   Promise.all(
-    shots.map(async (s) => (s.image && s.box ? { ...s, natural: await imageSize(s.image) } : s)),
+    shots.map(async (s) => (s.image && (s.box || s.focus) ? { ...s, natural: await imageSize(s.image) } : s)),
   );
 
 const calculateMetadata: CalculateMetadataFunction<HookProps> = async ({ props }) => {

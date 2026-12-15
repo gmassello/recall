@@ -15,7 +15,8 @@ len() { awk -v b="$1" '$1==b {print $4}' out/timing.txt; }
 [ -f out/hook.mov ] || bash $S/hook-remotion.sh
 E=$(len 1:46); C=$(len 2:02); BODY=$(awk '$1=="1:15" {print $3}' out/timing.txt)
 grep -v -E '^ *(1:46|2:02) ' out/timing.txt > out/timing-body.txt
-python3 $S/fit-to-audio.py "$RAW" --beats "$MARKS" --timing out/timing-body.txt
+ffmpeg -y -v error -i out/narration.wav -t "$BODY" out/narration-body.wav
+python3 $S/fit-to-audio.py "$RAW" --beats "$MARKS" --timing out/timing-body.txt --audio out/narration-body.wav
 H=$(probe out/hook.mov); TAIL=2
 
 ffmpeg -y -v error -i out/hook.mov -i out/raw-fitted.mov \

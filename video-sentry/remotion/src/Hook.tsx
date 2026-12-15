@@ -20,6 +20,7 @@ export type Shot = {
   headline?: string;
   readout?: string;
   box?: [number, number, number, number];
+  focus?: [number, number];
   title?: string;
   subtitle?: string;
   natural?: [number, number];
@@ -55,7 +56,7 @@ const Box = ({ shot, color, pad }: { shot: Shot; color: string; pad: number }) =
   const [bx, by, bw, bh] = shot.box;
   const w = bw * scale + 2 * pad;
   const h = bh * scale + 2 * pad;
-  const drawn = enter(frame, fps, 0.4);
+  const drawn = enter(frame, fps, shot.push ? shot.seconds * 0.55 : 0.4);
   const perimeter = 2 * (w + h);
   return (
     <svg style={{ position: "absolute", inset: 0 }} width={width} height={height}>
@@ -86,8 +87,16 @@ const Picture = ({ shot, color, pad }: { shot: Shot; color: string; pad: number 
       })
     : 1;
   const fill = { width: "100%", height: "100%", objectFit: "cover" as const };
+  const { width, height } = useVideoConfig();
+  const target = shot.focus ?? (shot.box ? [shot.box[0] + shot.box[2] / 2, shot.box[1] + shot.box[3] / 2] : null);
+  let origin = "50% 50%";
+  if (target && shot.natural) {
+    const [nw, nh] = shot.natural;
+    const s = Math.max(width / nw, height / nh);
+    origin = `${((target[0] * s - (nw * s - width) / 2) / width) * 100}% ${((target[1] * s - (nh * s - height) / 2) / height) * 100}%`;
+  }
   return (
-    <AbsoluteFill style={{ transform: `scale(${zoom})` }}>
+    <AbsoluteFill style={{ transform: `scale(${zoom})`, transformOrigin: origin }}>
       {shot.image && <Img src={src(shot.image)} style={fill} />}
       {shot.clip && (
         <OffthreadVideo

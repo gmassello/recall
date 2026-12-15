@@ -1,39 +1,60 @@
 {
   "_sources": [
-    "Sentry Explore > Traces > Agent Activity, environment=eval, recall@e0b48b6 (before) and recall@190bbd7 (after), TKT-001",
+    "Shot 1: Sentry Explore > Agents, environment=production (take.mjs --shots)",
+    "Shots 2-3: Explore > Traces > Agent Activity, environment=eval, TKT-001 at recall@e0b48b6 (before) and recall@190bbd7 (after)",
     "Totals: docs/sentry-eval.md"
   ],
-
   "shots": [
     {
-      "seconds": 3.0,
-      "image": "video-sentry/img/before-16x9.png",
-      "push": 0.06,
-      "headline": "5 of 36 runs: no answer"
+      "seconds": 3.5,
+      "image": "video-sentry/img/agents.png",
+      "push": 0.25,
+      "focus": [
+        1456,
+        450
+      ],
+      "headline": "Every agent run, traced in Sentry"
     },
     {
-      "seconds": 3.0,
+      "seconds": 3.5,
       "image": "video-sentry/img/before-16x9.png",
-      "box": [80, 315, 680, 110],
-      "readout": "turn 6 of 6 · 6.6K tokens in · no submit_diagnosis"
+      "push": 0.25,
+      "box": [
+        80,
+        315,
+        680,
+        110
+      ],
+      "readout": "6 model calls · 6.6K tokens · no answer"
     },
     {
       "seconds": 3.5,
       "image": "video-sentry/img/after-16x9.png",
-      "box": [110, 520, 900, 62],
-      "readout": "same ticket, after the fix · submit_diagnosis · 36 of 36"
+      "push": 0.2,
+      "box": [
+        110,
+        520,
+        900,
+        62
+      ],
+      "readout": "after the fix · 36 of 36 answered"
     },
-    { "seconds": 1.5 },
     {
-      "seconds": 3.0,
+      "seconds": 1.0
+    },
+    {
+      "seconds": 2.5,
       "title": "recall",
       "subtitle": "an on-call agent, traced with sentry"
     }
   ],
-
   "audio": {
-    "hits": [0.0, 3.0, 6.0],
-    "drone_out": 8.9,
+    "hits": [
+      0.0,
+      3.5,
+      7.0
+    ],
+    "drone_out": 9.8,
     "swell_at": 11.0,
     "loudness": -14.0,
     "peak": -1.0

@@ -234,3 +234,4 @@ video-sentry/out/
 video-sentry/*.mov
 video-sentry/remotion/node_modules/
 video-sentry/music.mp3
+video-sentry/node_modules/

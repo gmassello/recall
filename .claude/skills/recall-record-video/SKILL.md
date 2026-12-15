@@ -229,3 +229,9 @@ does everything after the take.
   created ticket, or the conversation also shows the eval runs.
 - The eval script ran every run in one trace per version (`05abc1e2…` before, `ac753f6f…` after).
   Open it on the **Agent Activity** tab: the waterfall of 969 spans is unreadable.
+- Never drive a recorded take with Claude in Chrome: its orange cursor, action labels ("Haciendo
+  clic", "Revisando pestañas") and tab-group frame are drawn outside the page DOM and land in the
+  recording. `video-sentry/take.mjs` drives its own Playwright Chromium (`--login` once, then
+  `START_DELAY=30 node take.mjs <ticket-id> "<title>"`).
+- Quitting the Playwright window with the red button leaves Chrome for Testing running and the
+  profile locked (`Opening in existing browser session`): quit it with `Cmd+Q`.
