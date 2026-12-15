@@ -1,0 +1,25 @@
+beat	gap	caption	speak
+# Sentry Agent Tracing cut. Plays after the 14 s cold open (out/hook.mov).
+# Shot list and clicks: docs/video-script-sentry.md
+0:14	0.4	Recall is an on-call copilot.
+0:14	0.2	An agent diagnoses each ticket from past incidents.
+0:14	0.6	A PC is stuck in a reboot loop. Diagnose.
+0:14	0.4	It searches memory, queries incidents, and submits a diagnosis.
+0:36	0.8	Every run is traced with Sentry Agent Tracing.
+0:36	0.3	Model calls, tool calls, tokens and cost, per run.
+0:50	0.8	One span for the agent run.
+0:50	0.2	A chat span around every model call.
+0:50	0.2	An execute tool span around every tool.
+0:50	0.6	Gemini 3.8 Flash, with input and output tokens per turn.	Gemini three point eight Flash, with input and output tokens per turn.
+0:50	0.4	And each tool call, with its arguments and result.
+1:15	0.8	The traces showed us a bug.
+1:15	0.3	5 of 36 runs ended with no diagnosis.	Five of thirty-six runs ended with no diagnosis.
+1:15	0.3	Searches came back empty, and the model kept rephrasing.
+1:15	0.3	Context grew every turn, until the turn limit.
+1:15	0.3	Offering only submit diagnosis did not stop it.
+1:15	0.6	Now the last turn forces it, and 2 empty lookups close early.	Now the last turn forces it, and two empty lookups close the run early.
+1:46	0.8	Same 12 tickets, 3 runs each, before and after.	Same twelve tickets, three runs each, before and after.
+1:46	0.3	36 of 36 correct. 25% fewer input tokens.	Thirty-six of thirty-six correct. Twenty-five percent fewer input tokens.
+1:46	0.3	22% fewer tool calls, 17% faster.	Twenty-two percent fewer tool calls, and seventeen percent faster.
+2:02	0.8	Recall was first built for the CockroachDB and AWS hackathon.	Recall was first built for the Cockroach D B and A W S hackathon.
+2:02	0.3	The Sentry tracing, both fixes and the eval are new.	The Sentry tracing, both fixes, and the eval are new.

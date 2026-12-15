@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>recall — eval slide</title>
+<style>
+  :root { --bg:#0e131f; --text:#f2f5fa; --muted:#8a94a8; --line:#262d3d; --good:#5fd38d; --accent:#8d7cf6;
+    --font:"Inter", system-ui, -apple-system, "Helvetica Neue", sans-serif; --mono:ui-monospace, "SF Mono", Menlo, monospace; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; background: var(--bg); color: var(--text); font-family: var(--font); }
+  body { padding: 110px 170px; display: flex; flex-direction: column; justify-content: center; gap: 56px; }
+  h1 { font-size: 76px; font-weight: 600; letter-spacing: -1px; }
+  .tag { font-size: 34px; color: var(--muted); margin-top: 14px; }
+  table { border-collapse: collapse; font-size: 44px; width: 100%; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 30px; padding: 0 0 18px; border-bottom: 1px solid var(--line); }
+  td { padding: 22px 0; border-bottom: 1px solid var(--line); }
+  td.n { font-family: var(--mono); }
+  td.d { font-family: var(--mono); color: var(--good); }
+  .foot { font-size: 26px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div>
+    <h1>Before and after, measured</h1>
+    <p class="tag">12 seeded tickets × 3 runs per version · Gemini 3.8 Flash · Sentry environment <span style="font-family:var(--mono)">eval</span></p>
+  </div>
+  <table>
+    <tr><th></th><th>before</th><th>after</th><th>change</th></tr>
+    <tr><td>correct runs</td><td class="n">31 / 36</td><td class="n">36 / 36</td><td class="d">5 → 0 with no diagnosis</td></tr>
+    <tr><td>input tokens</td><td class="n">271K</td><td class="n">203K</td><td class="d">−25%</td></tr>
+    <tr><td>tool calls</td><td class="n">112</td><td class="n">87</td><td class="d">−22%</td></tr>
+    <tr><td>seconds per run</td><td class="n">20.4</td><td class="n">17.0</td><td class="d">−17%</td></tr>
+  </table>
+  <p class="foot">recall@e0b48b6 vs recall@190bbd7 · raw rows in docs/sentry-eval.csv</p>
+</body>
+</html>

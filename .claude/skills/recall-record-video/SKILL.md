@@ -214,3 +214,18 @@ Follow `VIDEO.md` § Afterwards: upload public/unlisted to YouTube, attach the `
 paste the link into `SUBMISSION.md` and `README.md`, file on Devpost. Hard checks: under
 3:00, readable on a muted phone, `via: mcp` legible, CloudFront URL visible in the
 address bar.
+
+## Sentry cut (`video-sentry/`)
+
+The Sentry Agent Tracing Challenge video lives in `video-sentry/`. It is built with the generic
+`hackathon-record-video` scripts (`VIDEO_DIR=$PWD/video-sentry`), not with `video/`, and its
+subtitles are never burned in: `out/demo.en.srt` is uploaded as the caption track. The shot list
+and Sentry URLs are in `docs/video-script-sentry.md`, and `video-sentry/assemble.sh "<4 marks>"`
+does everything after the take.
+
+- `build-audio.sh` wipes `video-sentry/out/`, `hook.mov` included. `assemble.sh` re-renders the
+  cold open when it is missing.
+- A Sentry conversation is keyed by ticket id and merges every environment. Demo with a freshly
+  created ticket, or the conversation also shows the eval runs.
+- The eval script ran every run in one trace per version (`05abc1e2…` before, `ac753f6f…` after).
+  Open it on the **Agent Activity** tab: the waterfall of 969 spans is unreadable.

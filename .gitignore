@@ -230,3 +230,7 @@ video/*.mov
 
 # macOS
 .DS_Store
+video-sentry/out/
+video-sentry/*.mov
+video-sentry/remotion/node_modules/
+video-sentry/music.mp3
