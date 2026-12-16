@@ -359,18 +359,18 @@ def test_a_tool_on_the_final_turn_is_not_run_and_is_traced(
     assert len(skipped) == 1
 
 
-def test_two_empty_lookups_make_the_next_turn_final(fake_llm, monkeypatch, citations, traced_spans):
+def test_one_empty_lookup_makes_the_next_turn_final(fake_llm, monkeypatch, citations, traced_spans):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
-    llm = fake_llm([search, search, submit(VALID)])
+    llm = fake_llm([search, submit(VALID)])
     monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
 
     response = loop.handle(TICKET)
 
-    assert llm.forced == [None, None, "submit_diagnosis"]
+    assert llm.forced == [None, "submit_diagnosis"]
     assert response.diagnosis.root_cause == "Corrupted update database"
     root = next(s for s in traced_spans if s["attributes"].get("sentry.op") == "gen_ai.invoke_agent")
     assert root["attributes"]["recall.close_reason"] == "empty_memory"
-    assert root["attributes"]["recall.empty_results"] == 2
+    assert root["attributes"]["recall.empty_results"] == 1
 
 
 def test_lookups_with_rows_do_not_close_early(fake_llm, monkeypatch, citations):

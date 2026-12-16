@@ -53,3 +53,25 @@ Sentry estimated $0.60 for the 72 runs together.
 - It does not fire on TKT-007 and TKT-009: their searches come back with
   neighbouring incidents, not `[]`, so the agent still reads and discards them.
   Those two, TKT-001 and TKT-008 are now the expensive tickets.
+
+## One empty lookup instead of two
+
+In the "before" traces, a search that followed an empty one never found the
+cause: it only happened on TKT-003 and TKT-004, where the first search filtered by
+`software-phone` (no incidents) and the next one, unfiltered, brought back
+unrelated incidents. So the same 36 runs were repeated with
+`AGENT_CLOSE_AFTER_EMPTY=1` (version `after-1`, release `recall@after-1`), and 1
+is now the default.
+
+| | after (2) | after-1 (1) |
+|---|---|---|
+| ok | 36/36 | 36/36 |
+| model turns (mean) | 3.4 | 3.4 |
+| input tokens (total) | 203K | 214K |
+| seconds (mean) | 17.0 | 20.5 |
+| TKT-003 turns · input | 3.0 · 1.7K | 2.0 · 1.0K |
+| TKT-004 turns · input | 3.3 · 2.4K | 2.0 · 1.0K |
+
+The saving is real on the no-precedent tickets (about 6K tokens over the 6 runs)
+but smaller than the run-to-run noise on the tickets the rule never touches
+(TKT-001, TKT-002 and TKT-007 spent more this time), so the totals do not show it.
