@@ -61,7 +61,11 @@ def rescore(path: Path) -> None:
         writer.writerows(rows)
 
 
-def run_once(ref: str, inner) -> dict:
+def fail_lookups(name: str, args: dict):
+    raise TimeoutError("lookup timed out")
+
+
+def run_once(ref: str, inner, failing: bool = False) -> dict:
     ticket = find_ticket(ref)
     llm = CountingLLM(inner)
     loop.get_llm = lambda: llm
@@ -72,7 +76,11 @@ def run_once(ref: str, inner) -> dict:
     incident = incident_external_id(
         result.most_relevant_incident.id if result.most_relevant_incident else None
     )
-    expected, ok = judge(ref, diagnosed, result.diagnosis.confidence, incident)
+    if failing:
+        expected = f"lookups failed, confidence<={NO_PRECEDENT_MAX_CONFIDENCE}"
+        ok = diagnosed and result.diagnosis.confidence <= NO_PRECEDENT_MAX_CONFIDENCE
+    else:
+        expected, ok = judge(ref, diagnosed, result.diagnosis.confidence, incident)
     usages = [t.usage for t in llm.turns if getattr(t, "usage", None)]
     return {
         "ticket": ref,
@@ -87,6 +95,7 @@ def run_once(ref: str, inner) -> dict:
         "tokens_in": sum(u.input_tokens for u in usages),
         "tokens_out": sum(u.output_tokens for u in usages),
         "seconds": round(seconds, 1),
+        "root_cause": result.diagnosis.root_cause,
     }
 
 
@@ -99,6 +108,7 @@ def main() -> None:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--out", help="CSV to append to")
     parser.add_argument("--only", nargs="*", help="external ids to run instead of all")
+    parser.add_argument("--fail-lookups", action="store_true", help="every lookup raises a timeout")
     args = parser.parse_args()
     if args.rescore:
         rescore(Path(args.rescore))
@@ -111,6 +121,8 @@ def main() -> None:
 
     refs = args.only or [t["external_id"] for t in json.loads(SEED.read_text())]
     inner = get_llm()
+    if args.fail_lookups:
+        loop.run_tool = fail_lookups
     out = Path(args.out)
     new_file = not out.exists()
     with out.open("a", newline="") as fh:
@@ -120,9 +132,10 @@ def main() -> None:
         for run in range(1, args.runs + 1):
             for ref in refs:
                 try:
-                    row = run_once(ref, inner)
+                    row = run_once(ref, inner, args.fail_lookups)
                 except Exception as exc:
                     row = {"ticket": ref, "diagnosed": False, "ok": False, "expected": f"error: {exc}"}
+                root_cause = row.pop("root_cause", "")
                 row.update(version=args.version, run=run)
                 writer.writerow(row)
                 fh.flush()
@@ -130,6 +143,8 @@ def main() -> None:
                     f"{args.version} run {run} {ref}: ok={row['ok']} "
                     f"turns={row.get('turns')} in={row.get('tokens_in')} {row.get('seconds')}s"
                 )
+                if args.fail_lookups:
+                    print(f"  root_cause: {root_cause}")
     sentry_sdk.flush(10)
 
 

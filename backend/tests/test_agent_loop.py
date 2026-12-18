@@ -394,7 +394,27 @@ def test_a_failing_lookup_does_not_count_as_empty(fake_llm, monkeypatch, citatio
 
     loop.handle(TICKET)
 
-    assert llm.forced.count("submit_diagnosis") == 1
+    assert llm.forced[:2] == [None, None]
+
+
+def test_two_failed_lookups_close_early_and_say_so(fake_llm, monkeypatch, citations, traced_spans):
+    search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
+    llm = fake_llm([search, search, submit(VALID)])
+
+    def timeout(name, args):
+        raise TimeoutError("lookup timed out")
+
+    monkeypatch.setattr(loop, "run_tool", timeout)
+
+    loop.handle(TICKET)
+
+    assert llm.forced == [None, None, "submit_diagnosis"]
+    root = next(s for s in traced_spans if s["attributes"].get("sentry.op") == "gen_ai.invoke_agent")
+    assert root["attributes"]["recall.close_reason"] == "lookup_failed"
+    assert root["attributes"]["recall.failed_lookups"] == 2
+    assert root["attributes"]["recall.empty_results"] == 0
+    final = [s for s in traced_spans if s["attributes"].get("recall.final_turn")]
+    assert loop.LOOKUP_FAILED in final[-1]["attributes"]["gen_ai.system_instructions"]
 
 
 def test_sentry_never_collects_the_visitor_ip(monkeypatch):

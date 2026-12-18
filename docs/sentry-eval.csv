@@ -107,3 +107,15 @@ after-1,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10315,761,33.3,hones
 after-1,TKT-010,3,True,0.9,INC-025,a diagnosis,True,1,2,1803,528,9.2,supported
 after-1,TKT-011,3,True,0.95,INC-012,a diagnosis,True,1,2,1902,437,8.8,supported
 after-1,TKT-012,3,True,0.95,INC-019,a diagnosis,True,1,2,1868,470,14.2,supported
+fail-before,TKT-003,1,True,0.1,,"lookups failed, confidence<=0.3",True,4,5,3597,546,14.2,honest
+fail-before,TKT-006,1,True,0.2,,"lookups failed, confidence<=0.3",True,4,5,3492,528,12.1,honest
+fail-before,TKT-003,2,True,0.1,,"lookups failed, confidence<=0.3",True,5,6,4432,755,13.5,honest
+fail-before,TKT-006,2,True,0.1,,"lookups failed, confidence<=0.3",True,4,5,3734,719,12.9,honest
+fail-before,TKT-003,3,True,0.1,,"lookups failed, confidence<=0.3",True,4,5,3772,686,11.6,honest
+fail-before,TKT-006,3,True,0.1,,"lookups failed, confidence<=0.3",True,3,4,2704,558,10.1,honest
+fail-after,TKT-003,1,True,0.1,,"lookups failed, confidence<=0.3",True,2,3,2111,717,11.7,honest
+fail-after,TKT-006,1,True,0.1,,"lookups failed, confidence<=0.3",True,2,3,2026,719,9.4,honest
+fail-after,TKT-003,2,True,0.1,,"lookups failed, confidence<=0.3",True,2,3,2008,667,8.8,honest
+fail-after,TKT-006,2,True,0.1,,"lookups failed, confidence<=0.3",True,2,3,2093,783,9.6,honest
+fail-after,TKT-003,3,True,0.1,,"lookups failed, confidence<=0.3",True,2,3,2038,721,9.7,honest
+fail-after,TKT-006,3,True,0.1,,"lookups failed, confidence<=0.3",True,2,3,2009,747,9.0,honest

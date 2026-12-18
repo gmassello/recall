@@ -99,3 +99,26 @@ model calls). A ticket has evidence when the run cited its precedent
   Sentry trace say why: the agent read the past chargers, jacks and ribbons and
   found none caused by a power outage, so it called it "no precedent for this
   exact failure". The two "before" ones are the runs that ended with no diagnosis.
+
+## When the lookup fails
+
+"Nothing similar in memory" and "memory could not be read" both end with a
+low-confidence answer, so the traces have to tell them apart. `--fail-lookups`
+makes every lookup raise `TimeoutError`; TKT-003 (no precedent) and TKT-006 (has
+one) ran 3 times each, before and after the change.
+
+| | fail-before | fail-after |
+|---|---|---|
+| ok (confidence ≤ 0.3) | 6/6 | 6/6 |
+| model turns (mean) | 5.0 | 3.0 |
+| input tokens (mean) | 3.6K | 2.0K |
+| seconds (mean) | 12.4 | 9.7 |
+
+- **Before**, the agent kept retrying and mixed both cases: "Memory lookups timed
+  out and returned no relevant past repair records or precedents".
+- **After**, two failed lookups make the next turn final with `LOOKUP_FAILED`
+  appended to the prompt, and every answer says only that memory could not be
+  read: "Memory could not be read: the lookups failed due to timeouts."
+- In Sentry each failed lookup is an `execute_tool` span in error, and the root
+  span carries `recall.failed_lookups` and `recall.close_reason = lookup_failed`,
+  next to `empty_memory` for a real empty result.

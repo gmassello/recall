@@ -146,7 +146,10 @@ because offering one tool alone did not stop Gemini from calling another. Any ot
 tool requested on that turn is not run (span `tool_not_offered`). Once
 `agent_close_after_empty` lookups (default 1) have come back `[]`, the next turn
 is made final early: with no precedent the answer is already known, and the model
-otherwise kept rephrasing the search until the turn limit. If no diagnosis
+otherwise kept rephrasing the search until the turn limit. A lookup that raises
+does not count as empty: after `agent_close_after_failed` of them (default 2) the
+next turn is final with `LOOKUP_FAILED` appended, so the answer says memory could
+not be read instead of "no precedent" (`close_reason = lookup_failed`). If no diagnosis
 arrives anyway, `NO_DIAGNOSIS` is returned with `confidence=0.0`. The product rule: with no precedent in memory, the agent
 has to say so, not invent a root cause.
 

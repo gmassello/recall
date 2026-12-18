@@ -25,7 +25,8 @@ Procedure:
 
 The rule that never breaks: if memory returned nothing similar, say so in root_cause
 and set a low confidence. An "I have no precedent for this" is a correct answer; a
-made-up root cause is not."""
+made-up root cause is not. A lookup that returns an error is not "nothing similar":
+memory could not be read, and that is what you report."""
 
 NO_CONTENT = "(no content)"
 
@@ -34,6 +35,11 @@ FINAL_TURN = """
 This is your final turn and submit_diagnosis is the only tool left. Call it now
 with what you have. If memory had nothing similar, say so in root_cause and set a
 low confidence."""
+
+LOOKUP_FAILED = """
+
+Memory could not be read: the lookups failed. Say that in root_cause, do not claim
+there is no precedent, and set a low confidence."""
 
 TOOL_NOT_OFFERED = {
     "error": "Only submit_diagnosis was available on the final turn; this call was not run."
@@ -221,14 +227,15 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
         )
         return step
 
-    empty = 0
-    last = early = False
+    empty = failed = 0
+    last = early = failing = False
     for turn_index in range(settings.agent_max_turns):
         totals["recall.turns"] += 1
         last = turn_index == settings.agent_max_turns - 1
-        early = not last and empty >= settings.agent_close_after_empty
+        failing = not last and failed >= settings.agent_close_after_failed
+        early = not last and (empty >= settings.agent_close_after_empty or failing)
         final = last or early
-        system = SYSTEM + FINAL_TURN if final else SYSTEM
+        system = SYSTEM + FINAL_TURN + (LOOKUP_FAILED if failing else "") if final else SYSTEM
         offered = [SUBMIT_DIAGNOSIS] if final else TOOLS
         with sentry_sdk.start_span(
             name=f"chat {model}",
@@ -310,7 +317,9 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
                 else:
                     span.set_attribute("gen_ai.tool.call.result", _dumps(returned))
                 span.set_attribute("recall.read_path", via)
-                if returned == [] and via != "error":
+                if via == "error":
+                    failed += 1
+                elif returned == []:
                     empty += 1
                 step = emit(use, returned, via, results)
             yield ("evidence", step)
@@ -321,10 +330,13 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
 
     root.set_attribute("recall.diagnosed", diagnosis is not None)
     root.set_attribute("recall.empty_results", empty)
+    root.set_attribute("recall.failed_lookups", failed)
     root.set_attribute(
         "recall.close_reason",
         "turn_limit"
         if diagnosis is None or last
+        else "lookup_failed"
+        if failing
         else "empty_memory"
         if early
         else "diagnosis",

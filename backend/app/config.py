@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     feedback_down: float = 0.15
     agent_max_turns: int = 6
     agent_close_after_empty: int = 1
+    agent_close_after_failed: int = 2
 
     mock_seed: int | None = None
 
