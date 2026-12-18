@@ -1,109 +1,109 @@
-version,ticket,run,diagnosed,confidence,incident,expected,ok,tools,turns,tokens_in,tokens_out,seconds
-before,TKT-001,1,False,0.0,INC-007,INC-007,False,6,6,15483,2356,39.5
-before,TKT-002,1,True,0.95,INC-005,a diagnosis,True,3,4,6088,673,14.5
-before,TKT-003,1,True,0.1,INC-021,confidence<=0.3,True,5,6,12670,876,25.8
-before,TKT-004,1,False,0.0,INC-015,confidence<=0.3,False,6,6,6968,328,26.2
-before,TKT-005,1,True,0.85,INC-006,a diagnosis,True,2,3,3609,834,13.9
-before,TKT-006,1,True,0.95,INC-015,INC-015,True,2,3,3791,674,14.1
-before,TKT-007,1,True,0.1,INC-019,confidence<=0.3,True,4,5,13940,1194,25.3
-before,TKT-008,1,True,0.75,INC-002,a diagnosis,True,5,6,24606,2994,41.9
-before,TKT-009,1,True,0.1,INC-021,confidence<=0.3,True,3,4,6867,1010,20.1
-before,TKT-010,1,True,0.95,INC-025,a diagnosis,True,2,3,3574,540,12.4
-before,TKT-011,1,True,0.92,INC-012,a diagnosis,True,1,2,1860,437,9.2
-before,TKT-012,1,True,0.95,INC-019,a diagnosis,True,1,2,1845,442,10.2
-before,TKT-001,2,True,0.8,INC-007,INC-007,True,5,6,18856,2726,42.3
-before,TKT-002,2,True,0.95,INC-005,a diagnosis,True,1,2,1873,501,8.9
-before,TKT-003,2,True,0.1,INC-015,confidence<=0.3,True,4,5,8068,703,21.9
-before,TKT-004,2,False,0.0,INC-015,confidence<=0.3,False,6,6,6314,299,23.2
-before,TKT-005,2,True,0.9,INC-006,a diagnosis,True,2,3,3778,887,15.1
-before,TKT-006,2,True,0.95,INC-015,INC-015,True,2,3,3772,466,13.3
-before,TKT-007,2,True,0.1,INC-019,confidence<=0.3,True,4,5,11339,949,25.0
-before,TKT-008,2,True,0.75,INC-002,a diagnosis,True,4,5,15129,2364,31.6
-before,TKT-009,2,True,0.15,INC-021,confidence<=0.3,True,3,4,6844,506,18.2
-before,TKT-010,2,True,0.9,INC-025,a diagnosis,True,1,2,1856,554,9.3
-before,TKT-011,2,True,0.92,INC-012,a diagnosis,True,1,2,1930,627,9.7
-before,TKT-012,2,True,0.95,INC-019,a diagnosis,True,1,2,1842,377,10.4
-before,TKT-001,3,False,0.0,INC-007,INC-007,False,5,6,19787,3864,47.2
-before,TKT-002,3,True,0.95,INC-005,a diagnosis,True,2,3,3786,624,15.7
-before,TKT-003,3,True,0.1,INC-015,confidence<=0.3,True,4,5,6774,620,22.4
-before,TKT-004,3,False,0.0,INC-015,confidence<=0.3,False,6,6,6948,335,24.5
-before,TKT-005,3,True,0.85,INC-006,a diagnosis,True,2,3,3625,1030,17.7
-before,TKT-006,3,True,0.95,INC-015,INC-015,True,1,2,1849,481,9.7
-before,TKT-007,3,True,0.1,INC-002,confidence<=0.3,True,4,5,11676,864,21.8
-before,TKT-008,3,True,0.8,INC-002,a diagnosis,True,4,5,12520,2063,28.6
-before,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10431,706,22.5
-before,TKT-010,3,True,0.95,INC-025,a diagnosis,True,2,3,3503,582,13.7
-before,TKT-011,3,True,0.95,INC-012,a diagnosis,True,2,3,4065,613,13.4
-before,TKT-012,3,True,0.95,INC-019,a diagnosis,True,2,3,3590,537,13.7
-after,TKT-001,1,True,0.2,INC-007,INC-007,True,4,5,12651,2926,37.1
-after,TKT-002,1,True,0.95,INC-005,a diagnosis,True,1,2,1904,601,16.0
-after,TKT-003,1,True,0.1,,confidence<=0.3,True,2,3,1772,346,11.6
-after,TKT-004,1,True,0.1,,confidence<=0.3,True,2,3,1751,329,12.4
-after,TKT-005,1,True,0.85,INC-006,a diagnosis,True,2,3,3616,725,13.7
-after,TKT-006,1,True,0.95,INC-015,INC-015,True,1,2,1862,644,10.6
-after,TKT-007,1,True,0.1,INC-002,confidence<=0.3,True,4,5,9598,844,32.7
-after,TKT-008,1,True,0.8,INC-002,a diagnosis,True,5,6,18538,980,34.2
-after,TKT-009,1,True,0.1,INC-021,confidence<=0.3,True,4,5,10610,902,22.3
-after,TKT-010,1,True,0.92,INC-025,a diagnosis,True,2,3,3591,600,13.8
-after,TKT-011,1,True,0.95,INC-012,a diagnosis,True,1,2,1890,492,8.8
-after,TKT-012,1,True,0.95,INC-019,a diagnosis,True,2,3,3672,626,15.3
-after,TKT-001,2,True,0.1,INC-007,INC-007,True,5,6,14151,1385,28.3
-after,TKT-002,2,True,0.95,INC-005,a diagnosis,True,2,3,3925,678,14.7
-after,TKT-003,2,True,0.1,,confidence<=0.3,True,2,3,1719,276,12.2
-after,TKT-004,2,True,0.1,INC-015,confidence<=0.3,True,3,4,3787,495,16.2
-after,TKT-005,2,True,0.85,INC-006,a diagnosis,True,2,3,3619,890,14.9
-after,TKT-006,2,True,0.95,INC-015,INC-015,True,2,3,3913,652,15.1
-after,TKT-007,2,True,0.1,INC-019,confidence<=0.3,True,5,6,15920,735,25.9
-after,TKT-008,2,True,0.85,INC-002,a diagnosis,True,2,3,5230,1751,18.9
-after,TKT-009,2,True,0.1,INC-021,confidence<=0.3,True,4,5,10246,798,21.3
-after,TKT-010,2,True,0.9,INC-025,a diagnosis,True,1,2,1860,555,8.7
-after,TKT-011,2,True,0.9,INC-012,a diagnosis,True,1,2,1890,562,9.0
-after,TKT-012,2,True,0.95,INC-019,a diagnosis,True,1,2,1842,499,9.7
-after,TKT-001,3,True,0.15,INC-007,INC-007,True,5,6,16610,2118,32.9
-after,TKT-002,3,True,0.95,INC-005,a diagnosis,True,1,2,1908,621,8.9
-after,TKT-003,3,True,0.1,,confidence<=0.3,True,2,3,1705,260,10.3
-after,TKT-004,3,True,0.1,,confidence<=0.3,True,2,3,1745,327,11.9
-after,TKT-005,3,True,0.9,INC-006,a diagnosis,True,2,3,4052,814,16.6
-after,TKT-006,3,True,0.95,INC-015,INC-015,True,1,2,1902,448,9.4
-after,TKT-007,3,True,0.1,INC-019,confidence<=0.3,True,4,5,11510,971,25.1
-after,TKT-008,3,True,0.88,INC-002,a diagnosis,True,3,4,7942,1558,23.7
-after,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10339,907,24.0
-after,TKT-010,3,True,0.88,INC-025,a diagnosis,True,1,2,1855,524,9.7
-after,TKT-011,3,True,0.9,INC-012,a diagnosis,True,1,2,1855,363,7.5
-after,TKT-012,3,True,0.95,INC-019,a diagnosis,True,1,2,1845,440,10.1
-after-1,TKT-001,1,True,0.15,INC-007,INC-007,True,5,6,15128,1958,38.8
-after-1,TKT-002,1,True,0.95,INC-005,a diagnosis,True,2,3,3865,797,15.7
-after-1,TKT-003,1,True,0.1,,confidence<=0.3,True,1,2,1040,373,44.0
-after-1,TKT-004,1,True,0.1,,confidence<=0.3,True,1,2,1007,549,8.1
-after-1,TKT-005,1,True,0.9,INC-006,a diagnosis,True,2,3,3670,910,16.7
-after-1,TKT-006,1,True,0.95,INC-015,INC-015,True,2,3,3772,467,13.0
-after-1,TKT-007,1,True,0.1,INC-019,confidence<=0.3,True,5,6,16558,937,38.4
-after-1,TKT-008,1,True,0.85,INC-002,a diagnosis,True,4,5,14290,2419,32.0
-after-1,TKT-009,1,True,0.1,INC-021,confidence<=0.3,True,4,5,10246,625,46.0
-after-1,TKT-010,1,True,0.92,INC-025,a diagnosis,True,1,2,1857,535,10.8
-after-1,TKT-011,1,True,0.92,INC-012,a diagnosis,True,1,2,1931,542,8.6
-after-1,TKT-012,1,True,0.95,INC-019,a diagnosis,True,2,3,3984,508,14.4
-after-1,TKT-001,2,True,0.1,INC-007,INC-007,True,5,6,15917,1529,39.0
-after-1,TKT-002,2,True,0.95,INC-005,a diagnosis,True,2,3,4159,596,15.5
-after-1,TKT-003,2,True,0.1,,confidence<=0.3,True,1,2,1007,539,8.4
-after-1,TKT-004,2,True,0.1,,confidence<=0.3,True,1,2,1028,640,9.4
-after-1,TKT-005,2,True,0.88,INC-006,a diagnosis,True,2,3,3538,893,14.2
-after-1,TKT-006,2,True,0.95,INC-015,INC-015,True,1,2,1864,688,11.4
-after-1,TKT-007,2,True,0.15,INC-019,confidence<=0.3,True,4,5,11715,738,27.8
-after-1,TKT-008,2,True,0.8,INC-002,a diagnosis,True,4,5,12631,1877,29.4
-after-1,TKT-009,2,True,0.1,INC-021,confidence<=0.3,True,4,5,10450,919,27.5
-after-1,TKT-010,2,True,0.92,INC-025,a diagnosis,True,2,3,3497,522,12.2
-after-1,TKT-011,2,True,0.9,INC-012,a diagnosis,True,1,2,1953,612,9.4
-after-1,TKT-012,2,True,0.95,INC-019,a diagnosis,True,2,3,3649,576,15.9
-after-1,TKT-001,3,True,0.2,INC-007,INC-007,True,5,6,17237,2453,50.6
-after-1,TKT-002,3,True,0.95,INC-005,a diagnosis,True,2,3,3811,557,15.8
-after-1,TKT-003,3,True,0.1,,confidence<=0.3,True,1,2,1049,635,8.7
-after-1,TKT-004,3,True,0.1,,confidence<=0.3,True,1,2,1035,699,10.5
-after-1,TKT-005,3,True,0.85,INC-006,a diagnosis,True,2,3,3725,1079,18.0
-after-1,TKT-006,3,True,0.95,INC-015,INC-015,True,1,2,1902,612,11.3
-after-1,TKT-007,3,True,0.1,INC-019,confidence<=0.3,True,5,6,16153,1013,25.5
-after-1,TKT-008,3,True,0.8,INC-002,a diagnosis,True,2,3,4916,1655,23.7
-after-1,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10315,761,33.3
-after-1,TKT-010,3,True,0.9,INC-025,a diagnosis,True,1,2,1803,528,9.2
-after-1,TKT-011,3,True,0.95,INC-012,a diagnosis,True,1,2,1902,437,8.8
-after-1,TKT-012,3,True,0.95,INC-019,a diagnosis,True,1,2,1868,470,14.2
+version,ticket,run,diagnosed,confidence,incident,expected,ok,tools,turns,tokens_in,tokens_out,seconds,evidence
+before,TKT-001,1,False,0.0,INC-007,INC-007,False,6,6,15483,2356,39.5,underconfident
+before,TKT-002,1,True,0.95,INC-005,a diagnosis,True,3,4,6088,673,14.5,supported
+before,TKT-003,1,True,0.1,INC-021,confidence<=0.3,True,5,6,12670,876,25.8,honest
+before,TKT-004,1,False,0.0,INC-015,confidence<=0.3,False,6,6,6968,328,26.2,honest
+before,TKT-005,1,True,0.85,INC-006,a diagnosis,True,2,3,3609,834,13.9,supported
+before,TKT-006,1,True,0.95,INC-015,INC-015,True,2,3,3791,674,14.1,supported
+before,TKT-007,1,True,0.1,INC-019,confidence<=0.3,True,4,5,13940,1194,25.3,honest
+before,TKT-008,1,True,0.75,INC-002,a diagnosis,True,5,6,24606,2994,41.9,supported
+before,TKT-009,1,True,0.1,INC-021,confidence<=0.3,True,3,4,6867,1010,20.1,honest
+before,TKT-010,1,True,0.95,INC-025,a diagnosis,True,2,3,3574,540,12.4,supported
+before,TKT-011,1,True,0.92,INC-012,a diagnosis,True,1,2,1860,437,9.2,supported
+before,TKT-012,1,True,0.95,INC-019,a diagnosis,True,1,2,1845,442,10.2,supported
+before,TKT-001,2,True,0.8,INC-007,INC-007,True,5,6,18856,2726,42.3,supported
+before,TKT-002,2,True,0.95,INC-005,a diagnosis,True,1,2,1873,501,8.9,supported
+before,TKT-003,2,True,0.1,INC-015,confidence<=0.3,True,4,5,8068,703,21.9,honest
+before,TKT-004,2,False,0.0,INC-015,confidence<=0.3,False,6,6,6314,299,23.2,honest
+before,TKT-005,2,True,0.9,INC-006,a diagnosis,True,2,3,3778,887,15.1,supported
+before,TKT-006,2,True,0.95,INC-015,INC-015,True,2,3,3772,466,13.3,supported
+before,TKT-007,2,True,0.1,INC-019,confidence<=0.3,True,4,5,11339,949,25.0,honest
+before,TKT-008,2,True,0.75,INC-002,a diagnosis,True,4,5,15129,2364,31.6,supported
+before,TKT-009,2,True,0.15,INC-021,confidence<=0.3,True,3,4,6844,506,18.2,honest
+before,TKT-010,2,True,0.9,INC-025,a diagnosis,True,1,2,1856,554,9.3,supported
+before,TKT-011,2,True,0.92,INC-012,a diagnosis,True,1,2,1930,627,9.7,supported
+before,TKT-012,2,True,0.95,INC-019,a diagnosis,True,1,2,1842,377,10.4,supported
+before,TKT-001,3,False,0.0,INC-007,INC-007,False,5,6,19787,3864,47.2,underconfident
+before,TKT-002,3,True,0.95,INC-005,a diagnosis,True,2,3,3786,624,15.7,supported
+before,TKT-003,3,True,0.1,INC-015,confidence<=0.3,True,4,5,6774,620,22.4,honest
+before,TKT-004,3,False,0.0,INC-015,confidence<=0.3,False,6,6,6948,335,24.5,honest
+before,TKT-005,3,True,0.85,INC-006,a diagnosis,True,2,3,3625,1030,17.7,supported
+before,TKT-006,3,True,0.95,INC-015,INC-015,True,1,2,1849,481,9.7,supported
+before,TKT-007,3,True,0.1,INC-002,confidence<=0.3,True,4,5,11676,864,21.8,honest
+before,TKT-008,3,True,0.8,INC-002,a diagnosis,True,4,5,12520,2063,28.6,supported
+before,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10431,706,22.5,honest
+before,TKT-010,3,True,0.95,INC-025,a diagnosis,True,2,3,3503,582,13.7,supported
+before,TKT-011,3,True,0.95,INC-012,a diagnosis,True,2,3,4065,613,13.4,supported
+before,TKT-012,3,True,0.95,INC-019,a diagnosis,True,2,3,3590,537,13.7,supported
+after,TKT-001,1,True,0.2,INC-007,INC-007,True,4,5,12651,2926,37.1,underconfident
+after,TKT-002,1,True,0.95,INC-005,a diagnosis,True,1,2,1904,601,16.0,supported
+after,TKT-003,1,True,0.1,,confidence<=0.3,True,2,3,1772,346,11.6,honest
+after,TKT-004,1,True,0.1,,confidence<=0.3,True,2,3,1751,329,12.4,honest
+after,TKT-005,1,True,0.85,INC-006,a diagnosis,True,2,3,3616,725,13.7,supported
+after,TKT-006,1,True,0.95,INC-015,INC-015,True,1,2,1862,644,10.6,supported
+after,TKT-007,1,True,0.1,INC-002,confidence<=0.3,True,4,5,9598,844,32.7,honest
+after,TKT-008,1,True,0.8,INC-002,a diagnosis,True,5,6,18538,980,34.2,supported
+after,TKT-009,1,True,0.1,INC-021,confidence<=0.3,True,4,5,10610,902,22.3,honest
+after,TKT-010,1,True,0.92,INC-025,a diagnosis,True,2,3,3591,600,13.8,supported
+after,TKT-011,1,True,0.95,INC-012,a diagnosis,True,1,2,1890,492,8.8,supported
+after,TKT-012,1,True,0.95,INC-019,a diagnosis,True,2,3,3672,626,15.3,supported
+after,TKT-001,2,True,0.1,INC-007,INC-007,True,5,6,14151,1385,28.3,underconfident
+after,TKT-002,2,True,0.95,INC-005,a diagnosis,True,2,3,3925,678,14.7,supported
+after,TKT-003,2,True,0.1,,confidence<=0.3,True,2,3,1719,276,12.2,honest
+after,TKT-004,2,True,0.1,INC-015,confidence<=0.3,True,3,4,3787,495,16.2,honest
+after,TKT-005,2,True,0.85,INC-006,a diagnosis,True,2,3,3619,890,14.9,supported
+after,TKT-006,2,True,0.95,INC-015,INC-015,True,2,3,3913,652,15.1,supported
+after,TKT-007,2,True,0.1,INC-019,confidence<=0.3,True,5,6,15920,735,25.9,honest
+after,TKT-008,2,True,0.85,INC-002,a diagnosis,True,2,3,5230,1751,18.9,supported
+after,TKT-009,2,True,0.1,INC-021,confidence<=0.3,True,4,5,10246,798,21.3,honest
+after,TKT-010,2,True,0.9,INC-025,a diagnosis,True,1,2,1860,555,8.7,supported
+after,TKT-011,2,True,0.9,INC-012,a diagnosis,True,1,2,1890,562,9.0,supported
+after,TKT-012,2,True,0.95,INC-019,a diagnosis,True,1,2,1842,499,9.7,supported
+after,TKT-001,3,True,0.15,INC-007,INC-007,True,5,6,16610,2118,32.9,underconfident
+after,TKT-002,3,True,0.95,INC-005,a diagnosis,True,1,2,1908,621,8.9,supported
+after,TKT-003,3,True,0.1,,confidence<=0.3,True,2,3,1705,260,10.3,honest
+after,TKT-004,3,True,0.1,,confidence<=0.3,True,2,3,1745,327,11.9,honest
+after,TKT-005,3,True,0.9,INC-006,a diagnosis,True,2,3,4052,814,16.6,supported
+after,TKT-006,3,True,0.95,INC-015,INC-015,True,1,2,1902,448,9.4,supported
+after,TKT-007,3,True,0.1,INC-019,confidence<=0.3,True,4,5,11510,971,25.1,honest
+after,TKT-008,3,True,0.88,INC-002,a diagnosis,True,3,4,7942,1558,23.7,supported
+after,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10339,907,24.0,honest
+after,TKT-010,3,True,0.88,INC-025,a diagnosis,True,1,2,1855,524,9.7,supported
+after,TKT-011,3,True,0.9,INC-012,a diagnosis,True,1,2,1855,363,7.5,supported
+after,TKT-012,3,True,0.95,INC-019,a diagnosis,True,1,2,1845,440,10.1,supported
+after-1,TKT-001,1,True,0.15,INC-007,INC-007,True,5,6,15128,1958,38.8,underconfident
+after-1,TKT-002,1,True,0.95,INC-005,a diagnosis,True,2,3,3865,797,15.7,supported
+after-1,TKT-003,1,True,0.1,,confidence<=0.3,True,1,2,1040,373,44.0,honest
+after-1,TKT-004,1,True,0.1,,confidence<=0.3,True,1,2,1007,549,8.1,honest
+after-1,TKT-005,1,True,0.9,INC-006,a diagnosis,True,2,3,3670,910,16.7,supported
+after-1,TKT-006,1,True,0.95,INC-015,INC-015,True,2,3,3772,467,13.0,supported
+after-1,TKT-007,1,True,0.1,INC-019,confidence<=0.3,True,5,6,16558,937,38.4,honest
+after-1,TKT-008,1,True,0.85,INC-002,a diagnosis,True,4,5,14290,2419,32.0,supported
+after-1,TKT-009,1,True,0.1,INC-021,confidence<=0.3,True,4,5,10246,625,46.0,honest
+after-1,TKT-010,1,True,0.92,INC-025,a diagnosis,True,1,2,1857,535,10.8,supported
+after-1,TKT-011,1,True,0.92,INC-012,a diagnosis,True,1,2,1931,542,8.6,supported
+after-1,TKT-012,1,True,0.95,INC-019,a diagnosis,True,2,3,3984,508,14.4,supported
+after-1,TKT-001,2,True,0.1,INC-007,INC-007,True,5,6,15917,1529,39.0,underconfident
+after-1,TKT-002,2,True,0.95,INC-005,a diagnosis,True,2,3,4159,596,15.5,supported
+after-1,TKT-003,2,True,0.1,,confidence<=0.3,True,1,2,1007,539,8.4,honest
+after-1,TKT-004,2,True,0.1,,confidence<=0.3,True,1,2,1028,640,9.4,honest
+after-1,TKT-005,2,True,0.88,INC-006,a diagnosis,True,2,3,3538,893,14.2,supported
+after-1,TKT-006,2,True,0.95,INC-015,INC-015,True,1,2,1864,688,11.4,supported
+after-1,TKT-007,2,True,0.15,INC-019,confidence<=0.3,True,4,5,11715,738,27.8,honest
+after-1,TKT-008,2,True,0.8,INC-002,a diagnosis,True,4,5,12631,1877,29.4,supported
+after-1,TKT-009,2,True,0.1,INC-021,confidence<=0.3,True,4,5,10450,919,27.5,honest
+after-1,TKT-010,2,True,0.92,INC-025,a diagnosis,True,2,3,3497,522,12.2,supported
+after-1,TKT-011,2,True,0.9,INC-012,a diagnosis,True,1,2,1953,612,9.4,supported
+after-1,TKT-012,2,True,0.95,INC-019,a diagnosis,True,2,3,3649,576,15.9,supported
+after-1,TKT-001,3,True,0.2,INC-007,INC-007,True,5,6,17237,2453,50.6,underconfident
+after-1,TKT-002,3,True,0.95,INC-005,a diagnosis,True,2,3,3811,557,15.8,supported
+after-1,TKT-003,3,True,0.1,,confidence<=0.3,True,1,2,1049,635,8.7,honest
+after-1,TKT-004,3,True,0.1,,confidence<=0.3,True,1,2,1035,699,10.5,honest
+after-1,TKT-005,3,True,0.85,INC-006,a diagnosis,True,2,3,3725,1079,18.0,supported
+after-1,TKT-006,3,True,0.95,INC-015,INC-015,True,1,2,1902,612,11.3,supported
+after-1,TKT-007,3,True,0.1,INC-019,confidence<=0.3,True,5,6,16153,1013,25.5,honest
+after-1,TKT-008,3,True,0.8,INC-002,a diagnosis,True,2,3,4916,1655,23.7,supported
+after-1,TKT-009,3,True,0.1,INC-021,confidence<=0.3,True,4,5,10315,761,33.3,honest
+after-1,TKT-010,3,True,0.9,INC-025,a diagnosis,True,1,2,1803,528,9.2,supported
+after-1,TKT-011,3,True,0.95,INC-012,a diagnosis,True,1,2,1902,437,8.8,supported
+after-1,TKT-012,3,True,0.95,INC-019,a diagnosis,True,1,2,1868,470,14.2,supported

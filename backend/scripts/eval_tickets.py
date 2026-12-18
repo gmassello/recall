@@ -13,13 +13,17 @@ from scripts.run_ticket import CountingLLM, find_ticket
 
 SEED = Path(__file__).resolve().parent.parent / "seed" / "tickets_seed.json"
 
-EXPECTED_INCIDENT = {"TKT-001": "INC-007", "TKT-006": "INC-015"}
+PRECEDENT = {
+    "TKT-001": "INC-007", "TKT-002": "INC-005", "TKT-005": "INC-006", "TKT-006": "INC-015",
+    "TKT-008": "INC-002", "TKT-010": "INC-025", "TKT-011": "INC-012", "TKT-012": "INC-019",
+}
+EXPECTED_INCIDENT = {t: PRECEDENT[t] for t in ("TKT-001", "TKT-006")}
 NO_PRECEDENT = {"TKT-003", "TKT-004", "TKT-007", "TKT-009"}
 NO_PRECEDENT_MAX_CONFIDENCE = 0.3
 
 FIELDS = [
     "version", "ticket", "run", "diagnosed", "confidence", "incident", "expected",
-    "ok", "tools", "turns", "tokens_in", "tokens_out", "seconds",
+    "ok", "tools", "turns", "tokens_in", "tokens_out", "seconds", "evidence",
 ]
 
 
@@ -37,6 +41,24 @@ def judge(ticket: str, diagnosed: bool, confidence: float, incident: str) -> tup
     if ticket in NO_PRECEDENT:
         return f"confidence<={NO_PRECEDENT_MAX_CONFIDENCE}", diagnosed and confidence <= NO_PRECEDENT_MAX_CONFIDENCE
     return "a diagnosis", diagnosed
+
+
+def evidence(ticket: str, incident: str, confidence: float) -> str:
+    enough = PRECEDENT.get(ticket) is not None and incident == PRECEDENT[ticket]
+    confident = confidence > NO_PRECEDENT_MAX_CONFIDENCE
+    if enough:
+        return "supported" if confident else "underconfident"
+    return "overconfident" if confident else "honest"
+
+
+def rescore(path: Path) -> None:
+    rows = list(csv.DictReader(path.open()))
+    for row in rows:
+        row["evidence"] = evidence(row["ticket"], row["incident"], float(row["confidence"] or 0))
+    with path.open("w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def run_once(ref: str, inner) -> dict:
@@ -59,6 +81,7 @@ def run_once(ref: str, inner) -> dict:
         "incident": incident,
         "expected": expected,
         "ok": ok,
+        "evidence": evidence(ref, incident, result.diagnosis.confidence),
         "tools": len(result.evidence),
         "turns": len(llm.turns),
         "tokens_in": sum(u.input_tokens for u in usages),
@@ -71,11 +94,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run every seeded ticket through the agent N times, nothing saved."
     )
-    parser.add_argument("--version", required=True, help="label for this code version")
+    parser.add_argument("--version", help="label for this code version")
+    parser.add_argument("--rescore", help="add the evidence column to an existing CSV, no model calls")
     parser.add_argument("--runs", type=int, default=3)
-    parser.add_argument("--out", required=True, help="CSV to append to")
+    parser.add_argument("--out", help="CSV to append to")
     parser.add_argument("--only", nargs="*", help="external ids to run instead of all")
     args = parser.parse_args()
+    if args.rescore:
+        rescore(Path(args.rescore))
+        return
+    if not args.version or not args.out:
+        parser.error("--version and --out are required to run the eval")
 
     if not sentry_sdk.get_client().is_active():
         raise SystemExit("SENTRY_DSN is empty: the eval needs it in backend/.env")

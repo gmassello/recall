@@ -75,3 +75,27 @@ is now the default.
 The saving is real on the no-precedent tickets (about 6K tokens over the 6 runs)
 but smaller than the run-to-run noise on the tickets the rule never touches
 (TKT-001, TKT-002 and TKT-007 spent more this time), so the totals do not show it.
+
+## Was the evidence enough?
+
+The `ok` column mixes two things: whether the agent had a precedent to lean on,
+and whether its confidence matched that. The `evidence` column splits them, from
+columns the CSV already has (`backend/scripts/eval_tickets.py --rescore`, no
+model calls). A ticket has evidence when the run cited its precedent
+(`PRECEDENT` in the script; TKT-003, TKT-004, TKT-007 and TKT-009 have none), and
+"confident" means confidence above 0.3.
+
+| | supported | honest | overconfident | underconfident |
+|---|---|---|---|---|
+| before | 22 | 12 | 0 | 2 |
+| after | 21 | 12 | 0 | 3 |
+| after-1 | 21 | 12 | 0 | 3 |
+
+- **No run turned a weak match into a confident answer**, before or after the
+  forced last turn: TKT-007 and TKT-009 cite a neighbouring incident every time,
+  always at 0.1–0.15.
+- **Every underconfident run is TKT-001.** It cites `INC-007` (a counterfeit
+  charger) but answers at 0.0–0.2. The `submit_diagnosis` arguments in the
+  Sentry trace say why: the agent read the past chargers, jacks and ribbons and
+  found none caused by a power outage, so it called it "no precedent for this
+  exact failure". The two "before" ones are the runs that ended with no diagnosis.
