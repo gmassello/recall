@@ -122,3 +122,31 @@ one) ran 3 times each, before and after the change.
 - In Sentry each failed lookup is an `execute_tool` span in error, and the root
   span carries `recall.failed_lookups` and `recall.close_reason = lookup_failed`,
   next to `empty_memory` for a real empty result.
+
+## A search filtered to the wrong service
+
+With one empty lookup closing the run, a ticket filed under the wrong service
+answers "no precedent" even when the cause is in memory under another one. To
+measure it, `--misfile TKT-006=software-laptop` runs TKT-006 under a service with
+no incidents (the ticket in the database is untouched; its precedent is still
+`INC-015`). Three rules, 3 misfiled runs plus the usual 36 each:
+
+| | one empty lookup closes (`after-1`) | filtered empty never closes (`after-narrow`) | one wider search, then answer (`after-widen`) |
+|---|---|---|---|
+| misfiled TKT-006 | 0/3, no `INC-015` | 3/3 | 3/3, 3 turns |
+| ok, usual 36 | 36/36 | 36/36 | 36/36 |
+| input tokens (total) | 214K | 269K | 175K |
+| model turns (mean) | 3.4 | 3.8 | 3.0 |
+| TKT-003 turns · input | 2.0 · 1.0K | 6.0 · 10.8K | 3.0 · 2.8K |
+| TKT-004 turns · input | 2.0 · 1.0K | 5.3 · 7.9K | 3.0 · 2.7K |
+
+- `after-narrow` fixed the misfiled ticket but brought the no-precedent tickets
+  back to rephrasing: the unfiltered search always returns some unrelated
+  incident, so it is never empty and nothing closes. Its rows were lost with a
+  temporary folder; the numbers above were read before that.
+- `after-widen` is the rule kept: an empty lookup filtered by service does not
+  count, the next unfiltered lookup is the last one whatever it returns, and the
+  run closes with `recall.close_reason = widened_search`
+  (`recall.narrow_empty_results` counts the filtered empties). It pays one turn
+  and about 1.8K tokens on TKT-003 and TKT-004 to stop missing a misfiled
+  precedent; the lower total is mostly run-to-run noise on other tickets.

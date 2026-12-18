@@ -373,6 +373,37 @@ def test_one_empty_lookup_makes_the_next_turn_final(fake_llm, monkeypatch, citat
     assert root["attributes"]["recall.empty_results"] == 1
 
 
+def test_an_empty_search_filtered_by_service_does_not_close(fake_llm, monkeypatch, citations, traced_spans):
+    narrow = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={"service": "software-laptop"})])
+    wide = Turn(tool_uses=[ToolUse(id="use-1", name="search_memory", args={})])
+    llm = fake_llm([narrow, wide, submit(VALID)])
+    monkeypatch.setattr(loop, "run_tool", lambda name, args: ([], "mcp"))
+
+    loop.handle(TICKET)
+
+    assert llm.forced == [None, None, "submit_diagnosis"]
+    root = next(s for s in traced_spans if s["attributes"].get("sentry.op") == "gen_ai.invoke_agent")
+    assert root["attributes"]["recall.close_reason"] == "empty_memory"
+    assert root["attributes"]["recall.narrow_empty_results"] == 1
+    assert root["attributes"]["recall.empty_results"] == 1
+
+
+def test_a_wider_search_after_a_narrow_empty_one_is_the_last(fake_llm, monkeypatch, citations, traced_spans):
+    narrow = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={"service": "software-laptop"})])
+    wide = Turn(tool_uses=[ToolUse(id="use-1", name="search_memory", args={})])
+    llm = fake_llm([narrow, wide, submit(VALID)])
+    monkeypatch.setattr(
+        loop, "run_tool", lambda name, args: ([] if args.get("service") else [{"id": "inc-1", "score": 0.3}], "mcp")
+    )
+
+    loop.handle(TICKET)
+
+    assert llm.forced == [None, None, "submit_diagnosis"]
+    root = next(s for s in traced_spans if s["attributes"].get("sentry.op") == "gen_ai.invoke_agent")
+    assert root["attributes"]["recall.close_reason"] == "widened_search"
+    assert root["attributes"]["recall.narrow_empty_results"] == 1
+
+
 def test_lookups_with_rows_do_not_close_early(fake_llm, monkeypatch, citations):
     search = Turn(tool_uses=[ToolUse(id="use-0", name="search_memory", args={})])
     llm = fake_llm([search])

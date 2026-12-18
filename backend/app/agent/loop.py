@@ -26,7 +26,10 @@ Procedure:
 The rule that never breaks: if memory returned nothing similar, say so in root_cause
 and set a low confidence. An "I have no precedent for this" is a correct answer; a
 made-up root cause is not. A lookup that returns an error is not "nothing similar":
-memory could not be read, and that is what you report."""
+memory could not be read, and that is what you report. A search filtered by service
+that comes back empty does not mean there is no precedent: the ticket may be filed
+under the wrong service, so search once more without the service filter. That wider
+search is your last one."""
 
 NO_CONTENT = "(no content)"
 
@@ -227,13 +230,14 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
         )
         return step
 
-    empty = failed = 0
-    last = early = failing = False
+    empty = failed = narrow_empty = 0
+    last = early = failing = empty_close = widened = False
     for turn_index in range(settings.agent_max_turns):
         totals["recall.turns"] += 1
         last = turn_index == settings.agent_max_turns - 1
         failing = not last and failed >= settings.agent_close_after_failed
-        early = not last and (empty >= settings.agent_close_after_empty or failing)
+        empty_close = not last and empty >= settings.agent_close_after_empty
+        early = not last and (failing or empty_close or widened)
         final = last or early
         system = SYSTEM + FINAL_TURN + (LOOKUP_FAILED if failing else "") if final else SYSTEM
         offered = [SUBMIT_DIAGNOSIS] if final else TOOLS
@@ -319,8 +323,12 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
                 span.set_attribute("recall.read_path", via)
                 if via == "error":
                     failed += 1
+                elif returned == [] and use.args.get("service"):
+                    narrow_empty += 1
                 elif returned == []:
                     empty += 1
+                if via != "error" and narrow_empty and not use.args.get("service"):
+                    widened = True
                 step = emit(use, returned, via, results)
             yield ("evidence", step)
 
@@ -331,6 +339,7 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
     root.set_attribute("recall.diagnosed", diagnosis is not None)
     root.set_attribute("recall.empty_results", empty)
     root.set_attribute("recall.failed_lookups", failed)
+    root.set_attribute("recall.narrow_empty_results", narrow_empty)
     root.set_attribute(
         "recall.close_reason",
         "turn_limit"
@@ -338,6 +347,8 @@ def _run(ticket, llm, model, base, root, totals) -> Iterator[AgentEvent]:
         else "lookup_failed"
         if failing
         else "empty_memory"
+        if empty_close
+        else "widened_search"
         if early
         else "diagnosis",
     )

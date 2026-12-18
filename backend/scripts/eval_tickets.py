@@ -65,8 +65,16 @@ def fail_lookups(name: str, args: dict):
     raise TimeoutError("lookup timed out")
 
 
-def run_once(ref: str, inner, failing: bool = False) -> dict:
+def misfiled(ticket: dict, service: str) -> dict:
+    old = ticket.get("service")
+    title = ticket["title"].replace(f"[{old}]", f"[{service}]") if old else ticket["title"]
+    return {**ticket, "service": service, "title": title}
+
+
+def run_once(ref: str, inner, failing: bool = False, misfile: dict | None = None) -> dict:
     ticket = find_ticket(ref)
+    if misfile and ref in misfile:
+        ticket = misfiled(ticket, misfile[ref])
     llm = CountingLLM(inner)
     loop.get_llm = lambda: llm
     start = time.time()
@@ -109,6 +117,7 @@ def main() -> None:
     parser.add_argument("--out", help="CSV to append to")
     parser.add_argument("--only", nargs="*", help="external ids to run instead of all")
     parser.add_argument("--fail-lookups", action="store_true", help="every lookup raises a timeout")
+    parser.add_argument("--misfile", nargs="*", default=[], help="TKT-006=software-laptop: run the ticket under another service")
     args = parser.parse_args()
     if args.rescore:
         rescore(Path(args.rescore))
@@ -121,6 +130,7 @@ def main() -> None:
 
     refs = args.only or [t["external_id"] for t in json.loads(SEED.read_text())]
     inner = get_llm()
+    misfile = dict(pair.split("=", 1) for pair in args.misfile)
     if args.fail_lookups:
         loop.run_tool = fail_lookups
     out = Path(args.out)
@@ -132,7 +142,7 @@ def main() -> None:
         for run in range(1, args.runs + 1):
             for ref in refs:
                 try:
-                    row = run_once(ref, inner, args.fail_lookups)
+                    row = run_once(ref, inner, args.fail_lookups, misfile)
                 except Exception as exc:
                     row = {"ticket": ref, "diagnosed": False, "ok": False, "expected": f"error: {exc}"}
                 root_cause = row.pop("root_cause", "")
