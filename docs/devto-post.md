@@ -152,3 +152,14 @@ The tickets that already worked still find the same past problems. All 72 runs c
 - **Conversations:** each ticket is one conversation in Sentry, so all its runs show up together.
 - **Broken tool calls:** when the model asks for a tool it was not given, Sentry shows it as `tool_not_offered` instead of the tool running anyway.
 - **Wasted tokens:** the traces showed conversations growing to 6.6K tokens on runs that never answered. The fix cut the tokens sent to the model by 25%.
+
+## Update: what the comments changed
+
+Three readers asked good questions in the comments. Each one turned into a test, and Sentry traces answered each test.
+
+1. **One empty search instead of two.** In the traces, a second search never found the real cause. With one, all 36 runs still answered, and tickets with no past match finished in fewer steps.
+2. **A wrong category.** Then I filed a ticket under the wrong category on purpose. The agent searched only there, found nothing, and gave up: 0 of 3. Now, if a search inside the category finds nothing, the agent gets one more search across everything, and then it must answer. The misfiled ticket now finds the right past problem 3 of 3 times.
+3. **Was the evidence enough?** I now check apart whether the agent found the right past problem and whether it was sure. In 108 runs it was never sure without the right evidence.
+4. **"Nothing found" vs. "couldn't search."** I made every search fail on purpose. Before, the agent retried for 5 steps and said "no precedent", which was wrong. Now it stops after 2 failed searches and says it could not read its memory. Sentry shows each case with its own closing reason.
+
+All 36 runs still answer. The details and numbers are in `docs/sentry-eval.md`.
